@@ -1,0 +1,136 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id                  String           @id @default(uuid())
+  clerkUserId         String           @unique
+  email               String           @unique
+  name                String?
+  imageUrl            String?
+  currency            String           @default("INR")
+  inflationBenchmark  Float            @default(5.5)
+  transactions        Transaction[]
+  accounts            Account[]
+  budgets             Budget[]
+  alertLogs           BudgetAlertLog[]
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+
+  @@map("users")
+}
+
+model Account {
+  id           String        @id @default(uuid())
+  name         String
+  type         AccountType
+  balance      Decimal       @default(0)
+  isDefault    Boolean       @default(false)
+  institution  String?
+  userId       String
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@index([userId])
+  @@map("accounts")
+}
+
+model Transaction {
+  id                String             @id @default(uuid())
+  type              TransactionType
+  amount            Decimal
+  description       String?
+  merchantName      String?
+  date              DateTime
+  category          String
+  receiptUrl        String?
+  isRecurring       Boolean            @default(false)
+  recurringInterval RecurringInterval?
+  nextRecurringDate DateTime?
+  lastProcessed     DateTime?
+  status            TransactionStatus  @default(COMPLETED)
+  userId            String
+  user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accountId         String
+  account           Account            @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  @@index([userId])
+  @@index([accountId])
+  @@index([userId, date])
+  @@map("transactions")
+}
+
+model Budget {
+  id               String           @id @default(uuid())
+  amount           Decimal
+  warningThreshold Int              @default(80)
+  redZoneThreshold Int              @default(90)
+  lastAlertSent    DateTime?
+  lastAlertLevel   String?
+  lastAlertMonth   String?
+  userId           String           @unique
+  user             User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  alertLogs        BudgetAlertLog[]
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  @@index([userId])
+  @@map("budgets")
+}
+
+model BudgetAlertLog {
+  id           String   @id @default(uuid())
+  budgetId     String
+  budget       Budget   @relation(fields: [budgetId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  level        String   // WARNING | CRITICAL | EXHAUSTED
+  percentage   Float
+  spentAmount  Decimal
+  budgetAmount Decimal
+  status       String   // SENT | FAILED | SKIPPED
+  providerId   String?
+  errorMessage String?
+  monthKey     String   // YYYY-MM
+  createdAt    DateTime @default(now())
+
+  @@index([userId])
+  @@index([budgetId])
+  @@map("budget_alert_logs")
+}
+
+enum TransactionType {
+  INCOME
+  EXPENSE
+}
+
+enum AccountType {
+  CURRENT
+  SAVINGS
+  DEMAT
+  INVESTMENT
+  CREDIT
+}
+
+enum TransactionStatus {
+  PENDING
+  COMPLETED
+  FAILED
+}
+
+enum RecurringInterval {
+  DAILY
+  WEEKLY
+  MONTHLY
+  YEARLY
+}
