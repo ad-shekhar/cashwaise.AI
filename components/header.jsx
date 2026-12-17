@@ -1,6 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import { SignedIn, SignedOut, SignInButton, UserButton } from "@clerk/nextjs";
+import { Show, SignInButton, UserButton } from "@clerk/nextjs";
 import {
   LayoutDashboard,
   PenBox,
@@ -41,7 +41,7 @@ const Header = async ({ hasClerk = true }) => {
         <div className="hidden md:flex items-center gap-1">
           {hasClerk ? (
             <>
-              <SignedOut>
+              <Show when="signed-out">
                 <a
                   href="#features"
                   className="px-3 py-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
@@ -60,9 +60,9 @@ const Header = async ({ hasClerk = true }) => {
                 >
                   Customers
                 </a>
-              </SignedOut>
+              </Show>
 
-              <SignedIn>
+              <Show when="signed-in">
                 <Link
                   href="/dashboard"
                   className="px-3 py-1.5 rounded-md text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted/70 transition-colors flex items-center gap-1.5"
@@ -77,7 +77,7 @@ const Header = async ({ hasClerk = true }) => {
                   <Sparkles className="h-4 w-4 text-blue-600 dark:text-blue-400" />
                   Inflation &amp; AI Buddy
                 </Link>
-              </SignedIn>
+              </Show>
             </>
           ) : (
             <>
@@ -103,7 +103,7 @@ const Header = async ({ hasClerk = true }) => {
 
           {hasClerk ? (
             <>
-              <SignedIn>
+              <Show when="signed-in">
                 <Link href="/dashboard" className="md:hidden">
                   <Button variant="ghost" size="icon" title="Dashboard">
                     <LayoutDashboard className="h-4 w-4" />
@@ -127,9 +127,9 @@ const Header = async ({ hasClerk = true }) => {
                     },
                   }}
                 />
-              </SignedIn>
+              </Show>
 
-              <SignedOut>
+              <Show when="signed-out">
                 <SignInButton forceRedirectUrl="/dashboard">
                   <Button variant="outline" size="sm">
                     Sign In
@@ -138,7 +138,7 @@ const Header = async ({ hasClerk = true }) => {
                 <Link href="/sign-up" className="hidden sm:inline-block">
                   <Button size="sm">Get Started</Button>
                 </Link>
-              </SignedOut>
+              </Show>
             </>
           ) : (
             <Link href="/dashboard">
