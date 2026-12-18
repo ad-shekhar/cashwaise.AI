@@ -70,6 +70,12 @@ const Header = async ({ hasClerk = true }) => {
                 >
                   Insights
                 </Link>
+                <Link
+                  href="/settings/connections"
+                  className="px-3 py-1.5 rounded-md text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors whitespace-nowrap"
+                >
+                  Settings
+                </Link>
               </Show>
             </>
           ) : (

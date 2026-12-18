@@ -19,6 +19,13 @@ import { getFriendlyErrorMessage } from "../lib/errors.js";
 import { sendTelegramAlert } from "../lib/services/channels/telegram.js";
 import { sendWhatsAppAlert } from "../lib/services/channels/whatsapp.js";
 import { sendWebPushAlert } from "../lib/services/channels/web-push.js";
+import { mockTspAdapter } from "../lib/integrations/aa/mock-tsp.js";
+import { hasRequiredWorkspaceRole } from "../lib/workspaces.js";
+import { estimateFreelancerTaxes } from "../lib/finance/tax-estimator.js";
+import {
+  canAccessFeature,
+  resolveEffectivePlan,
+} from "../lib/billing/entitlements.js";
 
 test("fingerprint: deterministic SHA-256 across normalized merchants & strict tenant isolation", () => {
   const a = computeTransactionFingerprint({
@@ -282,4 +289,147 @@ test("ai guardrails, error sanitization & alert channel graceful skips", async (
   assert.equal(tg.skipped, true);
   assert.equal(wa.skipped, true);
   assert.equal(push.skipped, true);
+});
+
+test("phase 8 aa: mock TSP adapter returns deterministic multi-scope payloads for idempotent sync", async () => {
+  const firstPull = await mockTspAdapter.fetchFinancialData({
+    consentHandle: "aa_sandbox_test123",
+    scope: { fiTypes: ["BANK", "MF", "DEMAT"] },
+  });
+  const secondPull = await mockTspAdapter.fetchFinancialData({
+    consentHandle: "aa_sandbox_test123",
+    scope: { fiTypes: ["BANK", "MF", "DEMAT"] },
+  });
+
+  assert.equal(firstPull.accounts.length, 3);
+  assert.equal(firstPull.transactions.length, 5);
+
+  const fpFirst = firstPull.transactions.map((t) =>
+    computeTransactionFingerprint({
+      userId: "user-1",
+      accountId: t.accountKey,
+      date: t.date,
+      amount: t.amount,
+      merchant: t.merchantName,
+    })
+  );
+  const fpSecond = secondPull.transactions.map((t) =>
+    computeTransactionFingerprint({
+      userId: "user-1",
+      accountId: t.accountKey,
+      date: t.date,
+      amount: t.amount,
+      merchant: t.merchantName,
+    })
+  );
+  assert.deepEqual(fpFirst, fpSecond);
+});
+
+test("phase 9 workspaces & tax: RBAC hierarchy, Personal CPI business exclusion, and Decimal tax estimator", () => {
+  assert.equal(hasRequiredWorkspaceRole("OWNER", "OWNER"), true);
+  assert.equal(hasRequiredWorkspaceRole("OWNER", "EDITOR"), true);
+  assert.equal(hasRequiredWorkspaceRole("EDITOR", "EDITOR"), true);
+  assert.equal(hasRequiredWorkspaceRole("EDITOR", "OWNER"), false);
+  assert.equal(hasRequiredWorkspaceRole("VIEWER", "EDITOR"), false);
+  assert.equal(hasRequiredWorkspaceRole(null, "VIEWER"), false);
+
+  // Business expense must NOT influence Personal CPI
+  const mixed = [
+    {
+      type: "EXPENSE",
+      amount: 10000,
+      category: "groceries", // 7.4%
+      date: "2026-12-10T00:00:00.000Z",
+      isBusiness: false,
+    },
+    {
+      type: "EXPENSE",
+      amount: 90000,
+      category: "healthcare", // 8.8% (business expense excluded)
+      date: "2026-12-11T00:00:00.000Z",
+      isBusiness: true,
+    },
+  ];
+  const snap = computePersonalInflationSnapshot({
+    accounts: [],
+    transactions: mixed,
+    headlineCpi: 5.5,
+    referenceDate: new Date("2026-12-18T00:00:00.000Z"),
+  });
+  assert.equal(snap.personalInflationRate, 7.4);
+
+  // Zero business txns guard
+  const zeroTax = estimateFreelancerTaxes({ transactions: [] });
+  assert.equal(zeroTax.isEstimateOnly, true);
+  assert.equal(zeroTax.grossReceipts, 0);
+  assert.equal(zeroTax.estimatedAnnualIncomeTax, 0);
+
+  // ₹24,00,000 gross receipts triggers Sec 44ADA 50% taxable (₹12L), tax + GST 18%
+  const activeTax = estimateFreelancerTaxes({
+    transactions: [
+      {
+        type: "INCOME",
+        amount: 2400000,
+        isBusiness: true,
+        date: "2026-12-01T00:00:00.000Z",
+      },
+      {
+        type: "EXPENSE",
+        amount: 200000,
+        isBusiness: true,
+        date: "2026-12-05T00:00:00.000Z",
+      },
+    ],
+  });
+  assert.equal(activeTax.presumptive44AdaApplied, true);
+  assert.equal(activeTax.estimatedTaxableBase, 1200000);
+  assert.equal(activeTax.gstThresholdAlert, true);
+  assert.equal(activeTax.gstReserve, 432000); // 18% of 24L
+  assert.equal(activeTax.estimatedTds194J, 240000); // 10% of 24L
+  assert.ok(activeTax.estimatedAnnualIncomeTax > 0);
+});
+
+test("phase 10 entitlements: resolves active PRO_CFO vs expired/cancelled fallback to FREE", () => {
+  const now = new Date("2026-12-18T00:00:00.000Z");
+
+  assert.equal(resolveEffectivePlan(null, now), "FREE");
+  assert.equal(
+    resolveEffectivePlan(
+      {
+        plan: "PRO_CFO",
+        status: "ACTIVE",
+        currentPeriodEnd: "2027-01-18T00:00:00.000Z",
+      },
+      now
+    ),
+    "PRO_CFO"
+  );
+  assert.equal(
+    resolveEffectivePlan(
+      {
+        plan: "PRO_CFO",
+        status: "ACTIVE",
+        currentPeriodEnd: "2026-11-01T00:00:00.000Z", // expired
+      },
+      now
+    ),
+    "FREE"
+  );
+
+  assert.equal(
+    canAccessFeature({ subscription: null, feature: "householdWorkspaces", now }).allowed,
+    false
+  );
+  assert.equal(
+    canAccessFeature({
+      subscription: {
+        plan: "PRO_CFO",
+        status: "ACTIVE",
+        currentPeriodEnd: "2027-01-18T00:00:00.000Z",
+      },
+      feature: "aaLiveSync",
+      now,
+    }).allowed,
+    true
+  );
 });

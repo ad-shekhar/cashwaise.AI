@@ -26,6 +26,7 @@ model User {
   consentRecords     ConsentRecord[]
   workspaceMembers   WorkspaceMember[]
   ownedWorkspaces    Workspace[]         @relation("WorkspaceOwner")
+  subscription       Subscription?
   createdAt          DateTime            @default(now())
   updatedAt          DateTime            @updatedAt
 
@@ -255,6 +256,35 @@ enum WorkspaceRole {
   OWNER
   EDITOR
   VIEWER
+}
+
+model Subscription {
+  id                 String             @id @default(uuid())
+  userId             String             @unique
+  user               User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan               SubscriptionPlan   @default(FREE)
+  status             SubscriptionStatus @default(ACTIVE)
+  provider           String             @default("MANUAL") // MANUAL | RAZORPAY_UPI
+  providerSubId      String?            @unique
+  currentPeriodEnd   DateTime?
+  lastWebhookEventId String?            @unique
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  @@map("subscriptions")
+}
+
+enum SubscriptionPlan {
+  FREE
+  PRO_CFO
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  TRIALING
+  PAST_DUE
+  CANCELLED
+  EXPIRED
 }
 
 enum TransactionType {

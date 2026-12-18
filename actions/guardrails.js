@@ -11,6 +11,7 @@ import {
   anomalyStatusUpdateSchema,
 } from "@/app/lib/schema";
 import { detectAnomaliesFromTransactions } from "@/lib/finance/anomalies";
+import { assertEntitlement } from "@/lib/billing/entitlements";
 import { getFriendlyErrorMessage } from "@/lib/errors";
 
 export async function getGuardrailsOverview() {
@@ -115,6 +116,20 @@ export async function updateAlertChannels(rawData) {
     await enforceRateLimit(req, clerkUserId, 1);
 
     const parsed = alertChannelConfigSchema.parse(rawData);
+
+    if (
+      parsed.whatsappEnabled ||
+      parsed.telegramEnabled ||
+      parsed.webPushEnabled
+    ) {
+      const check = await assertEntitlement({
+        userId: user.id,
+        feature: "multiChannelAlerts",
+      });
+      if (!check.allowed) {
+        return { success: false, error: check.upgradeMessage };
+      }
+    }
 
     const config = await withDbRetry(() =>
       db.alertChannelConfig.upsert({

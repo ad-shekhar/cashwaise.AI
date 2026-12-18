@@ -18,6 +18,7 @@ import {
   requireWorkspaceAccess,
 } from "@/lib/workspaces";
 import { estimateFreelancerTaxes } from "@/lib/finance/tax-estimator";
+import { assertEntitlement } from "@/lib/billing/entitlements";
 import { getMonthBounds } from "@/lib/format";
 import { getFriendlyErrorMessage } from "@/lib/errors";
 
@@ -117,6 +118,16 @@ export async function createWorkspace(rawData) {
     await enforceRateLimit(req, clerkUserId, 1);
 
     const parsed = workspaceCreateSchema.parse(rawData);
+
+    if (parsed.type === "HOUSEHOLD") {
+      const check = await assertEntitlement({
+        userId: user.id,
+        feature: "householdWorkspaces",
+      });
+      if (!check.allowed) {
+        return { success: false, error: check.upgradeMessage };
+      }
+    }
 
     const capDec =
       parsed.sharedMonthlyCap !== undefined && parsed.sharedMonthlyCap > 0

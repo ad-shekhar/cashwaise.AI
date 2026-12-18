@@ -275,3 +275,28 @@ export const toggleBusinessTagSchema = z.object({
   transactionId: uuidSchema,
   isBusiness: z.boolean(),
 });
+
+export const billingWebhookPayloadSchema = z.object({
+  eventId: z.string().trim().min(4).max(120),
+  event: z.enum([
+    "subscription.activated",
+    "subscription.charged",
+    "subscription.pending",
+    "subscription.halted",
+    "subscription.cancelled",
+  ]),
+  userId: uuidSchema.optional(),
+  providerSubId: z.string().trim().min(4).max(120).optional(),
+  plan: z.enum(["FREE", "PRO_CFO"]).optional().default("PRO_CFO"),
+  currentPeriodEnd: z.string().optional(),
+});
+
+export const deleteAccountConfirmSchema = z.object({
+  confirmationText: z
+    .string()
+    .trim()
+    .refine(
+      (val) => val === "DELETE MY ACCOUNT",
+      'Type "DELETE MY ACCOUNT" exactly to confirm permanent deletion.'
+    ),
+});
