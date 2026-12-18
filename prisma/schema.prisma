@@ -52,6 +52,8 @@ model Transaction {
   date              DateTime
   category          String
   receiptUrl        String?
+  fingerprint       String?            @unique
+  source            String             @default("MANUAL") // MANUAL | OCR | STATEMENT | CAS | EMAIL_WEBHOOK
   isRecurring       Boolean            @default(false)
   recurringInterval RecurringInterval?
   nextRecurringDate DateTime?
