@@ -49,6 +49,11 @@ export function InsightsWorkbench({ intel }) {
   const { user, inflation, marketHealth, aiInsights, cpiSnapshots = [] } = intel;
   const currency = user.currency || "INR";
   const [cpiWindow, setCpiWindow] = useState("3M");
+  const [taxSlab, setTaxSlab] = useState(30);
+
+  const activeBenchmarks =
+    marketHealth.benchmarksByTaxSlab?.[taxSlab] || marketHealth.benchmarks || [];
+  const stressTests = marketHealth.stressTests || [];
 
   const activeWindow =
     inflation.windows?.[cpiWindow] || {
@@ -515,15 +520,33 @@ export function InsightsWorkbench({ intel }) {
         {/* TAB 3: MARKET & DEMAT YIELD MATRIX */}
         <TabsContent value="markets" className="space-y-6">
           <Card className="fintech-card">
-            <CardHeader>
-              <CardTitle className="text-base font-semibold">
-                Asset Class Real Yield vs. Your {inflation.personalInflationRate}%
-                Inflation Hurdle
-              </CardTitle>
-              <CardDescription className="text-xs">
-                Real Yield = Expected Nominal Return minus Personal CPI. Only
-                positive-real-yield instruments compound true purchasing power.
-              </CardDescription>
+            <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <CardTitle className="text-base font-semibold">
+                  After-Tax, After-CPI Real Yield Matrix ({inflation.personalInflationRate}% Personal CPI)
+                </CardTitle>
+                <CardDescription className="text-xs">
+                  Fisher Real Yield = ((1 + Nominal × (1 − Tax)) / (1 + Personal CPI)) − 1
+                </CardDescription>
+              </div>
+
+              <div className="flex items-center gap-2 self-start">
+                <span className="text-xs text-muted-foreground">Tax Slab:</span>
+                <div className="inline-flex rounded-lg border p-0.5 bg-muted/40">
+                  {[0, 10, 20, 30].map((slab) => (
+                    <Button
+                      key={slab}
+                      type="button"
+                      size="sm"
+                      variant={taxSlab === slab ? "secondary" : "ghost"}
+                      className="h-7 px-2.5 text-xs font-mono"
+                      onClick={() => setTaxSlab(slab)}
+                    >
+                      {slab}%
+                    </Button>
+                  ))}
+                </div>
+              </div>
             </CardHeader>
             <CardContent>
               <div className="overflow-x-auto">
@@ -531,31 +554,43 @@ export function InsightsWorkbench({ intel }) {
                   <thead>
                     <tr className="border-b text-xs text-muted-foreground text-left">
                       <th className="py-3 pr-4 font-medium">Instrument</th>
-                      <th className="py-3 px-4 font-medium">Asset Class</th>
-                      <th className="py-3 px-4 font-medium text-right">
-                        Nominal Yield
+                      <th className="py-3 px-3 font-medium">Asset Class</th>
+                      <th className="py-3 px-3 font-medium text-right">
+                        Nominal
                       </th>
-                      <th className="py-3 px-4 font-medium text-right">
-                        Real Yield (Post-CPI)
+                      <th className="py-3 px-3 font-medium text-right">
+                        Eff. Tax
                       </th>
-                      <th className="py-3 px-4 font-medium">Risk</th>
-                      <th className="py-3 pl-4 font-medium text-right">
+                      <th className="py-3 px-3 font-medium text-right">
+                        Post-Tax
+                      </th>
+                      <th className="py-3 px-3 font-medium text-right">
+                        Real Yield
+                      </th>
+                      <th className="py-3 px-3 font-medium">Liquidity</th>
+                      <th className="py-3 pl-3 font-medium text-right">
                         Verdict
                       </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y">
-                    {marketHealth.benchmarks.map((row) => (
+                    {activeBenchmarks.map((row) => (
                       <tr key={row.id}>
                         <td className="py-3.5 pr-4 font-medium">{row.name}</td>
-                        <td className="py-3.5 px-4 text-muted-foreground">
+                        <td className="py-3.5 px-3 text-muted-foreground text-xs">
                           {row.assetClass}
                         </td>
-                        <td className="py-3.5 px-4 text-right font-mono tabular-nums">
+                        <td className="py-3.5 px-3 text-right font-mono tabular-nums">
                           {row.nominalYield.toFixed(2)}%
                         </td>
+                        <td className="py-3.5 px-3 text-right font-mono tabular-nums text-xs text-muted-foreground">
+                          {row.effectiveTaxRate?.toFixed(1) ?? "0.0"}%
+                        </td>
+                        <td className="py-3.5 px-3 text-right font-mono tabular-nums">
+                          {row.postTaxYield?.toFixed(2) ?? row.nominalYield.toFixed(2)}%
+                        </td>
                         <td
-                          className={`py-3.5 px-4 text-right font-mono tabular-nums font-semibold ${
+                          className={`py-3.5 px-3 text-right font-mono tabular-nums font-semibold ${
                             row.beatsInflation
                               ? "text-emerald-600 dark:text-emerald-400"
                               : "text-rose-600 dark:text-rose-400"
@@ -564,10 +599,10 @@ export function InsightsWorkbench({ intel }) {
                           {row.realYield >= 0 ? "+" : ""}
                           {row.realYield.toFixed(2)}%
                         </td>
-                        <td className="py-3.5 px-4 text-xs text-muted-foreground">
-                          {row.risk} • {row.horizon}
+                        <td className="py-3.5 px-3 text-xs text-muted-foreground">
+                          {row.liquidity} • {row.horizon}
                         </td>
-                        <td className="py-3.5 pl-4 text-right">
+                        <td className="py-3.5 pl-3 text-right">
                           <Badge
                             variant="outline"
                             className={
@@ -583,6 +618,65 @@ export function InsightsWorkbench({ intel }) {
                     ))}
                   </tbody>
                 </table>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Portfolio Stress Testing */}
+          <Card className="fintech-card">
+            <CardHeader>
+              <CardTitle className="text-base font-semibold">
+                Portfolio Stress Testing
+              </CardTitle>
+              <CardDescription className="text-xs">
+                Deterministic shock simulations across your current cash, Demat,
+                and monthly burn rate
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid gap-4 md:grid-cols-2">
+                {stressTests.map((scenario) => {
+                  const isHealthy =
+                    scenario.status === "RESILIENT" ||
+                    scenario.status === "SURVIVES" ||
+                    scenario.status === "CONTAINED";
+                  return (
+                    <div
+                      key={scenario.id}
+                      className="rounded-xl border bg-muted/20 p-4 space-y-2"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-sm">
+                          {scenario.name}
+                        </span>
+                        <Badge
+                          variant="outline"
+                          className={
+                            isHealthy
+                              ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/30 text-[10px]"
+                              : "bg-amber-500/10 text-amber-600 border-amber-500/30 text-[10px]"
+                          }
+                        >
+                          {scenario.status}
+                        </Badge>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        {scenario.shockDescription}
+                      </p>
+                      <div className="flex items-center justify-between pt-1 text-xs font-mono tabular-nums">
+                        <span className="text-rose-600 dark:text-rose-400 font-semibold">
+                          Impact: {formatCurrency(scenario.impactAmount, currency)}
+                        </span>
+                        <span className="text-foreground">
+                          Stressed Net: {formatCurrency(scenario.stressedNetWorth, currency)}
+                        </span>
+                      </div>
+                      <p className="text-xs text-foreground/85 pt-1 border-t">
+                        {scenario.takeaway}
+                      </p>
+                    </div>
+                  );
+                })}
               </div>
             </CardContent>
           </Card>
