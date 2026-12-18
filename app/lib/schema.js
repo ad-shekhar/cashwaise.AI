@@ -240,3 +240,38 @@ export const aaWebhookPayloadSchema = z.object({
   provider: z.string().trim().max(40).optional(),
   timestamp: z.string().optional(),
 });
+
+export const workspaceCreateSchema = z.object({
+  name: z.string().trim().min(2, "Workspace name is too short").max(60),
+  type: z.enum(["PERSONAL", "HOUSEHOLD", "BUSINESS"]).default("HOUSEHOLD"),
+  sharedMonthlyCap: z.coerce
+    .number()
+    .min(0)
+    .max(MAX_DECIMAL_AMOUNT)
+    .optional(),
+});
+
+export const workspaceMemberInviteSchema = z.object({
+  workspaceId: uuidSchema,
+  email: z.string().trim().email("Enter a valid email address"),
+  role: z.enum(["EDITOR", "VIEWER"]).default("EDITOR"),
+});
+
+export const workspaceBudgetSchema = z.object({
+  workspaceId: uuidSchema,
+  sharedMonthlyCap: z.coerce
+    .number()
+    .min(0, "Shared cap cannot be negative")
+    .max(MAX_DECIMAL_AMOUNT),
+});
+
+export const workspaceAccountAssignSchema = z.object({
+  accountId: uuidSchema,
+  workspaceId: uuidSchema.nullable().optional(),
+  isBusiness: z.boolean(),
+});
+
+export const toggleBusinessTagSchema = z.object({
+  transactionId: uuidSchema,
+  isBusiness: z.boolean(),
+});

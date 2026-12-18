@@ -24,6 +24,8 @@ model User {
   alertChannelConfig AlertChannelConfig?
   anomalyAlerts      AnomalyAlert[]
   consentRecords     ConsentRecord[]
+  workspaceMembers   WorkspaceMember[]
+  ownedWorkspaces    Workspace[]         @relation("WorkspaceOwner")
   createdAt          DateTime            @default(now())
   updatedAt          DateTime            @updatedAt
 
@@ -37,6 +39,9 @@ model Account {
   balance      Decimal       @default(0) @db.Decimal(14, 2)
   isDefault    Boolean       @default(false)
   institution  String?
+  isBusiness   Boolean       @default(false)
+  workspaceId  String?
+  workspace    Workspace?    @relation(fields: [workspaceId], references: [id], onDelete: SetNull)
   userId       String
   user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   transactions Transaction[]
@@ -57,7 +62,10 @@ model Transaction {
   category          String
   receiptUrl        String?
   fingerprint       String?            @unique
-  source            String             @default("MANUAL") // MANUAL | OCR | STATEMENT | CAS | EMAIL_WEBHOOK
+  source            String             @default("MANUAL") // MANUAL | OCR | STATEMENT | CAS | EMAIL_WEBHOOK | AA_SYNC
+  isBusiness        Boolean            @default(false)
+  workspaceId       String?
+  workspace         Workspace?         @relation(fields: [workspaceId], references: [id], onDelete: SetNull)
   isRecurring       Boolean            @default(false)
   recurringInterval RecurringInterval?
   nextRecurringDate DateTime?
@@ -203,6 +211,50 @@ enum ConsentStatus {
   PAUSED
   REVOKED
   EXPIRED
+}
+
+model Workspace {
+  id               String            @id @default(uuid())
+  name             String
+  type             WorkspaceType     @default(PERSONAL)
+  sharedMonthlyCap Decimal?          @db.Decimal(14, 2)
+  ownerId          String
+  owner            User              @relation("WorkspaceOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  members          WorkspaceMember[]
+  accounts         Account[]
+  transactions     Transaction[]
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  @@index([ownerId])
+  @@map("workspaces")
+}
+
+model WorkspaceMember {
+  id          String        @id @default(uuid())
+  workspaceId String
+  workspace   Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role        WorkspaceRole @default(VIEWER)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@unique([workspaceId, userId])
+  @@index([userId])
+  @@map("workspace_members")
+}
+
+enum WorkspaceType {
+  PERSONAL
+  HOUSEHOLD
+  BUSINESS
+}
+
+enum WorkspaceRole {
+  OWNER
+  EDITOR
+  VIEWER
 }
 
 enum TransactionType {
