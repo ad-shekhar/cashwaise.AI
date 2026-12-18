@@ -9,6 +9,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { getCurrentBudget } from "@/actions/budget";
+import { getGuardrailsOverview } from "@/actions/guardrails";
 import { getFinancialIntelligence } from "@/actions/insights";
 import { CreateAccountDrawer } from "@/components/create-account-drawer";
 import { SeedDemoButton } from "@/components/seed-demo-button";
@@ -23,12 +24,16 @@ import {
 } from "@/components/ui/card";
 import { formatCurrency } from "@/lib/format";
 import { AccountCard } from "./_components/account-card";
+import { AnomaliesGuardrailPanel } from "./_components/anomalies-guardrail-panel";
 import { BudgetProgress } from "./_components/budget-progress";
 import { CashDragTicker } from "./_components/cash-drag-ticker";
 import { DashboardOverview } from "./_components/transaction-overview";
 
 export default async function DashboardPage() {
-  const intel = await getFinancialIntelligence();
+  const [intel, guardrails] = await Promise.all([
+    getFinancialIntelligence(),
+    getGuardrailsOverview(),
+  ]);
   const { user, accounts, transactions, inflation, marketHealth, aiInsights } =
     intel;
   const currency = user.currency || "INR";
@@ -158,6 +163,13 @@ export default async function DashboardPage() {
       <BudgetProgress
         initialBudget={budgetData?.budget}
         currentExpenses={budgetData?.currentExpenses || 0}
+        currency={currency}
+      />
+
+      {/* Spending Anomalies & Multi-Channel Alerts */}
+      <AnomaliesGuardrailPanel
+        initialAnomalies={guardrails.anomalies}
+        initialChannelConfig={guardrails.channelConfig}
         currency={currency}
       />
 

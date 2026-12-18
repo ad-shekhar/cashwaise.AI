@@ -169,3 +169,33 @@ export const parsedAlertEmailSchema = z.object({
   category: z.string().trim().max(60).optional().default("other-expense"),
   accountLast4: z.string().trim().max(12).optional().default(""),
 });
+
+export const alertChannelConfigSchema = z.object({
+  emailEnabled: z.boolean().default(true),
+  whatsappEnabled: z.boolean().default(false),
+  whatsappPhone: z
+    .string()
+    .trim()
+    .max(20)
+    .optional()
+    .or(z.literal("")),
+  telegramEnabled: z.boolean().default(false),
+  telegramChatId: z
+    .string()
+    .trim()
+    .max(40)
+    .optional()
+    .or(z.literal("")),
+  webPushEnabled: z.boolean().default(false),
+  webPushEndpoint: z
+    .string()
+    .trim()
+    .max(500)
+    .optional()
+    .or(z.literal("")),
+});
+
+export const anomalyStatusUpdateSchema = z.object({
+  id: uuidSchema,
+  status: z.enum(["OPEN", "DISMISSED", "RESOLVED"]),
+});
