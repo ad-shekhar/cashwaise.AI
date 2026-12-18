@@ -123,3 +123,49 @@ export const assistantQuestionSchema = z.object({
     .min(1, "Please enter a question")
     .max(1000, "Question must be under 1000 characters"),
 });
+
+export const statementImportRowSchema = z.object({
+  type: z.enum(["INCOME", "EXPENSE"]),
+  amount: z
+    .union([z.string(), z.number()])
+    .transform((val) => Number(val))
+    .refine(
+      (val) => Number.isFinite(val) && val > 0 && val <= MAX_DECIMAL_AMOUNT,
+      "Amount must be positive"
+    ),
+  date: z.coerce.date(),
+  description: z.string().trim().max(240).optional().default(""),
+  merchantName: z.string().trim().max(100).optional().default(""),
+  category: z.string().trim().min(1).max(60),
+  source: z
+    .enum(["MANUAL", "OCR", "STATEMENT", "CAS", "EMAIL_WEBHOOK"])
+    .optional()
+    .default("STATEMENT"),
+});
+
+export const statementCommitSchema = z.object({
+  accountId: uuidSchema,
+  rows: z
+    .array(statementImportRowSchema)
+    .min(1, "Select at least one row to import")
+    .max(500, "Maximum 500 transactions per import batch"),
+});
+
+export const inboundEmailPayloadSchema = z.object({
+  from: z.string().trim().min(3).max(320),
+  to: z.union([z.string().trim().min(3), z.array(z.string().trim().min(3))]),
+  subject: z.string().trim().max(300).optional().default(""),
+  text: z.string().max(50000).optional().default(""),
+  html: z.string().max(100000).optional().default(""),
+});
+
+export const parsedAlertEmailSchema = z.object({
+  isFinancialAlert: z.boolean(),
+  type: z.enum(["INCOME", "EXPENSE"]).optional().default("EXPENSE"),
+  amount: z.coerce.number().nonnegative().optional().default(0),
+  date: z.string().optional(),
+  merchantName: z.string().trim().max(100).optional().default(""),
+  description: z.string().trim().max(240).optional().default(""),
+  category: z.string().trim().max(60).optional().default("other-expense"),
+  accountLast4: z.string().trim().max(12).optional().default(""),
+});
