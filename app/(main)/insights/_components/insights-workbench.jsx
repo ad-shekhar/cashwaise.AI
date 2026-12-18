@@ -99,6 +99,8 @@ export function InsightsWorkbench({ intel }) {
           role: "assistant",
           source: payload.source,
           modelUsed: payload.modelUsed,
+          toolsInvoked: payload.toolsInvoked || [],
+          refused: Boolean(payload.refused),
           content: payload.reply,
         },
       ]);
@@ -248,9 +250,18 @@ export function InsightsWorkbench({ intel }) {
                         }`}
                       >
                         {msg.content}
-                        {msg.modelUsed && (
-                          <div className="mt-2 text-[10px] font-mono opacity-65">
-                            engine: {msg.modelUsed}
+                        {(msg.modelUsed || msg.toolsInvoked?.length > 0) && (
+                          <div className="mt-2 pt-2 border-t border-border/40 flex flex-wrap items-center gap-1.5 text-[10px] font-mono opacity-75">
+                            {msg.modelUsed && <span>engine: {msg.modelUsed}</span>}
+                            {msg.toolsInvoked?.map((t, idx) => (
+                              <Badge
+                                key={`${t.name}-${idx}`}
+                                variant="secondary"
+                                className="text-[9px] px-1.5 py-0 font-mono"
+                              >
+                                {t.name}()
+                              </Badge>
+                            ))}
                           </div>
                         )}
                       </div>
