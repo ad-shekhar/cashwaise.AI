@@ -1,11 +1,16 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { Prisma } from "@prisma/client";
 import { request } from "@arcjet/next";
 import { db, serializeRecord, withDbRetry } from "@/lib/prisma";
 import { requireAuthUser } from "@/lib/auth";
 import { enforceRateLimit } from "@/lib/arcjet";
-import { transactionSchema } from "@/app/lib/schema";
+import {
+  transactionQuerySchema,
+  transactionSchema,
+  uuidSchema,
+} from "@/app/lib/schema";
 import { extractReceiptWithOCR } from "@/lib/ai/gemini";
 import { evaluateBudgetAlert } from "@/lib/services/budget-alert";
 
@@ -45,29 +50,27 @@ export async function createTransaction(rawData) {
     await enforceRateLimit(req, clerkUserId, 1);
 
     const parsed = transactionSchema.parse(rawData);
-
-    const account = await withDbRetry(() =>
-      db.account.findUnique({
-        where: {
-          id: parsed.accountId,
-          userId: user.id,
-        },
-      })
-    );
-
-    if (!account) {
-      throw new Error("Target account not found");
-    }
-
+    const amountDec = new Prisma.Decimal(parsed.amount.toFixed(2));
     const balanceChange =
-      parsed.type === "EXPENSE" ? -parsed.amount : parsed.amount;
+      parsed.type === "EXPENSE" ? amountDec.negated() : amountDec;
 
     const transaction = await withDbRetry(() =>
       db.$transaction(async (tx) => {
+        const account = await tx.account.findFirst({
+          where: {
+            id: parsed.accountId,
+            userId: user.id,
+          },
+        });
+
+        if (!account) {
+          throw new Error("Target account not found");
+        }
+
         const newTransaction = await tx.transaction.create({
           data: {
             type: parsed.type,
-            amount: parsed.amount,
+            amount: amountDec,
             description: parsed.description || null,
             merchantName: parsed.merchantName || null,
             date: parsed.date,
@@ -109,7 +112,12 @@ export async function createTransaction(rawData) {
           accountId: parsed.accountId,
         });
       } catch (alertErr) {
-        console.warn("[createTransaction] Budget alert check failed:", alertErr?.message);
+        console.error("[createTransaction] Budget alert check failed:", alertErr?.message);
+        budgetAlert = {
+          triggered: false,
+          degraded: true,
+          error: alertErr?.message || "Budget alert evaluation failed",
+        };
       }
     }
 
@@ -132,12 +140,13 @@ export async function createTransaction(rawData) {
 }
 
 export async function getTransaction(id) {
+  const parsedId = uuidSchema.parse(id);
   const { user } = await requireAuthUser();
 
   const transaction = await withDbRetry(() =>
-    db.transaction.findUnique({
+    db.transaction.findFirst({
       where: {
-        id,
+        id: parsedId,
         userId: user.id,
       },
     })
@@ -150,53 +159,56 @@ export async function getTransaction(id) {
 
 export async function updateTransaction(id, rawData) {
   try {
-    const { user } = await requireAuthUser();
+    const parsedId = uuidSchema.parse(id);
+    const { clerkUserId, user } = await requireAuthUser();
+
+    const req = await request();
+    await enforceRateLimit(req, clerkUserId, 1);
+
     const parsed = transactionSchema.parse(rawData);
+    const newAmountDec = new Prisma.Decimal(parsed.amount.toFixed(2));
 
-    const originalTransaction = await withDbRetry(() =>
-      db.transaction.findUnique({
-        where: {
-          id,
-          userId: user.id,
-        },
-      })
-    );
-
-    if (!originalTransaction) {
-      throw new Error("Transaction not found");
-    }
-
-    const targetAccount = await withDbRetry(() =>
-      db.account.findUnique({
-        where: {
-          id: parsed.accountId,
-          userId: user.id,
-        },
-      })
-    );
-
-    if (!targetAccount) {
-      throw new Error("Target account not found");
-    }
-
-    const oldBalanceChange =
-      originalTransaction.type === "EXPENSE"
-        ? -Number(originalTransaction.amount)
-        : Number(originalTransaction.amount);
-
-    const newBalanceChange =
-      parsed.type === "EXPENSE" ? -parsed.amount : parsed.amount;
-
-    const transaction = await withDbRetry(() =>
+    const { updated: transaction, previousAccountId } = await withDbRetry(() =>
       db.$transaction(async (tx) => {
+        const originalTransaction = await tx.transaction.findFirst({
+          where: {
+            id: parsedId,
+            userId: user.id,
+          },
+        });
+
+        if (!originalTransaction) {
+          throw new Error("Transaction not found");
+        }
+
+        const targetAccount = await tx.account.findFirst({
+          where: {
+            id: parsed.accountId,
+            userId: user.id,
+          },
+        });
+
+        if (!targetAccount) {
+          throw new Error("Target account not found");
+        }
+
+        const oldAmountDec = new Prisma.Decimal(originalTransaction.amount);
+        const oldBalanceChange =
+          originalTransaction.type === "EXPENSE"
+            ? oldAmountDec.negated()
+            : oldAmountDec;
+
+        const newBalanceChange =
+          parsed.type === "EXPENSE" ? newAmountDec.negated() : newAmountDec;
+
         const updated = await tx.transaction.update({
           where: {
-            id,
+            id: parsedId,
             userId: user.id,
           },
           data: {
             type: parsed.type,
-            amount: parsed.amount,
+            amount: newAmountDec,
             description: parsed.description || null,
             merchantName: parsed.merchantName || null,
             date: parsed.date,
@@ -216,10 +228,9 @@ export async function updateTransaction(id, rawData) {
           },
         });
 
-        // Properly handle moving a transaction between different accounts
         if (originalTransaction.accountId === parsed.accountId) {
-          const netBalanceChange = newBalanceChange - oldBalanceChange;
-          if (netBalanceChange !== 0) {
+          const netBalanceChange = newBalanceChange.minus(oldBalanceChange);
+          if (!netBalanceChange.isZero()) {
             await tx.account.update({
               where: { id: parsed.accountId, userId: user.id },
               data: { balance: { increment: netBalanceChange } },
@@ -228,7 +239,7 @@ export async function updateTransaction(id, rawData) {
         } else {
           await tx.account.update({
             where: { id: originalTransaction.accountId, userId: user.id },
-            data: { balance: { increment: -oldBalanceChange } },
+            data: { balance: { increment: oldBalanceChange.negated() } },
           });
           await tx.account.update({
             where: { id: parsed.accountId, userId: user.id },
@@ -236,27 +247,37 @@ export async function updateTransaction(id, rawData) {
           });
         }
 
-        return updated;
+        return { updated, previousAccountId: originalTransaction.accountId };
       })
     );
 
+    let budgetAlert = null;
     if (parsed.type === "EXPENSE") {
       try {
-        await evaluateBudgetAlert({
+        budgetAlert = await evaluateBudgetAlert({
           userId: user.id,
           accountId: parsed.accountId,
         });
       } catch (alertErr) {
-        console.warn("[updateTransaction] Budget alert check failed:", alertErr?.message);
+        console.error("[updateTransaction] Budget alert check failed:", alertErr?.message);
+        budgetAlert = {
+          triggered: false,
+          degraded: true,
+          error: alertErr?.message || "Budget alert evaluation failed",
+        };
       }
     }
 
     revalidatePath("/dashboard");
     revalidatePath("/insights");
-    revalidatePath(`/account/${originalTransaction.accountId}`);
+    revalidatePath(`/account/${previousAccountId}`);
     revalidatePath(`/account/${parsed.accountId}`);
 
-    return { success: true, data: serializeRecord(transaction) };
+    return {
+      success: true,
+      data: serializeRecord(transaction),
+      budgetAlert,
+    };
   } catch (error) {
     console.error("[updateTransaction] Error:", error?.message);
     return {
@@ -266,21 +287,33 @@ export async function updateTransaction(id, rawData) {
   }
 }
 
-export async function getUserTransactions(query = {}) {
+export async function getUserTransactions(rawQuery = {}) {
   const { user } = await requireAuthUser();
+  const parsedQuery = transactionQuerySchema.parse(rawQuery || {});
+
+  const where = {
+    userId: user.id,
+    ...(parsedQuery.accountId ? { accountId: parsedQuery.accountId } : {}),
+    ...(parsedQuery.type ? { type: parsedQuery.type } : {}),
+    ...(parsedQuery.category ? { category: parsedQuery.category } : {}),
+    ...((parsedQuery.startDate || parsedQuery.endDate) && {
+      date: {
+        ...(parsedQuery.startDate ? { gte: parsedQuery.startDate } : {}),
+        ...(parsedQuery.endDate ? { lte: parsedQuery.endDate } : {}),
+      },
+    }),
+  };
 
   const transactions = await withDbRetry(() =>
     db.transaction.findMany({
-      where: {
-        userId: user.id,
-        ...query,
-      },
+      where,
       include: {
         account: true,
       },
       orderBy: {
         date: "desc",
       },
+      ...(parsedQuery.limit ? { take: parsedQuery.limit } : {}),
     })
   );
 
@@ -296,15 +329,17 @@ export async function scanReceipt(input) {
     const req = await request();
     await enforceRateLimit(req, clerkUserId, 1);
 
-    const file =
-      input instanceof FormData ? input.get("file") : input;
+    const file = input instanceof FormData ? input.get("file") : input;
 
     if (!file || typeof file.arrayBuffer !== "function") {
       return { success: false, error: "Please upload a valid receipt image." };
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      return { success: false, error: "Receipt image must be smaller than 5MB." };
+      return {
+        success: false,
+        error: "Receipt image must be smaller than 5MB.",
+      };
     }
 
     const mimeType = (file.type || "image/jpeg").toLowerCase();

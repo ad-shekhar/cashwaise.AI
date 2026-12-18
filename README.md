@@ -40,3 +40,24 @@ An enterprise-grade Next.js 15 personal finance, Demat/investment tracking, and 
    ```bash
    npm run dev
    ```
+
+## Docker Deployment
+
+### Build & Run Production Image
+
+```bash
+docker build \
+  --build-arg NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY="pk_test_..." \
+  --build-arg NEXT_PUBLIC_APP_URL="http://localhost:3000" \
+  -t cashwise-ai:latest .
+
+docker run -p 3000:3000 --env-file .env cashwise-ai:latest
+```
+
+### Full Local Stack (App + PostgreSQL + Prisma Migrations)
+
+```bash
+docker compose up --build
+```
+
+Verify container readiness at `GET /api/health`.

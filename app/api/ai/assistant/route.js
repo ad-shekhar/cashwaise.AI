@@ -1,23 +1,28 @@
 import { NextResponse } from "next/server";
 import { requireAuthUser } from "@/lib/auth";
+import { enforceRateLimit } from "@/lib/arcjet";
 import { db, serializeRecord, withDbRetry } from "@/lib/prisma";
 import { computePersonalInflationSnapshot } from "@/lib/finance/inflation";
 import { evaluateWealthAndMarketHealth } from "@/lib/finance/market";
 import { askFinancialCopilot } from "@/lib/ai/gemini";
 import { getMonthBounds } from "@/lib/format";
+import { assistantQuestionSchema } from "@/app/lib/schema";
 
 export async function POST(req) {
   try {
-    const { user } = await requireAuthUser();
-    const body = await req.json();
-    const question = String(body?.question || "").trim();
+    const { clerkUserId, user } = await requireAuthUser();
+    await enforceRateLimit(req, clerkUserId, 1);
 
-    if (!question || question.length > 1000) {
+    const body = await req.json();
+    const parsedBody = assistantQuestionSchema.safeParse(body);
+    if (!parsedBody.success) {
       return NextResponse.json(
-        { error: "Please provide a valid question under 1000 characters." },
+        { error: parsedBody.error.errors[0]?.message || "Invalid question." },
         { status: 400 }
       );
     }
+
+    const { question } = parsedBody.data;
 
     const [accountsRaw, transactionsRaw, budgetRaw] = await Promise.all([
       withDbRetry(() => db.account.findMany({ where: { userId: user.id } })),
@@ -78,6 +83,7 @@ export async function POST(req) {
       projectedMonthEndSpend: Number(projectedMonthEndSpend.toFixed(0)),
       dailySafeAllowance: Number((remainingBudget / daysRemaining).toFixed(0)),
       healthScore: market.healthScore,
+      historyStatus: inflation.historyStatus,
       topCategory: inflation.topCategory
         ? {
             name: inflation.topCategory.category,
@@ -97,9 +103,14 @@ export async function POST(req) {
     });
   } catch (error) {
     console.error("[AI Assistant API] Error:", error?.message);
+    const status = /unauthorized/i.test(error?.message || "")
+      ? 401
+      : /too many requests/i.test(error?.message || "")
+        ? 429
+        : 500;
     return NextResponse.json(
       { error: error?.message || "Failed to generate AI response" },
-      { status: 500 }
+      { status }
     );
   }
 }

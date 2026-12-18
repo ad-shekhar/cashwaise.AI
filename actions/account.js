@@ -1,16 +1,25 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { Prisma } from "@prisma/client";
+import { request } from "@arcjet/next";
 import { db, serializeRecord, withDbRetry } from "@/lib/prisma";
 import { requireAuthUser } from "@/lib/auth";
+import { enforceRateLimit } from "@/lib/arcjet";
+import { bulkDeleteSchema, uuidSchema } from "@/app/lib/schema";
 
 export async function getAccountWithTransactions(accountId) {
+  const parsedId = uuidSchema.safeParse(accountId);
+  if (!parsedId.success) {
+    return null;
+  }
+
   const { user } = await requireAuthUser();
 
   const account = await withDbRetry(() =>
-    db.account.findUnique({
+    db.account.findFirst({
       where: {
-        id: accountId,
+        id: parsedId.data,
         userId: user.id,
       },
       include: {
@@ -34,16 +43,16 @@ export async function getAccountWithTransactions(accountId) {
 
 export async function bulkDeleteTransactions(transactionIds) {
   try {
-    if (!Array.isArray(transactionIds) || transactionIds.length === 0) {
-      return { success: false, error: "No transactions selected for deletion." };
-    }
+    const parsedIds = bulkDeleteSchema.parse(transactionIds);
+    const { clerkUserId, user } = await requireAuthUser();
 
-    const { user } = await requireAuthUser();
+    const req = await request();
+    await enforceRateLimit(req, clerkUserId, 1);
 
     const transactions = await withDbRetry(() =>
       db.transaction.findMany({
         where: {
-          id: { in: transactionIds },
+          id: { in: parsedIds },
           userId: user.id,
         },
       })
@@ -53,12 +62,13 @@ export async function bulkDeleteTransactions(transactionIds) {
       return { success: false, error: "Matching transactions not found." };
     }
 
-    // Properly convert Prisma Decimal to JS number before accumulating
+    // Exact Decimal arithmetic per account
     const accountBalanceChanges = transactions.reduce((acc, transaction) => {
-      const numericAmount = Number(transaction.amount);
+      const amountDec = new Prisma.Decimal(transaction.amount);
       const change =
-        transaction.type === "EXPENSE" ? numericAmount : -numericAmount;
-      acc[transaction.accountId] = (acc[transaction.accountId] || 0) + change;
+        transaction.type === "EXPENSE" ? amountDec : amountDec.negated();
+      const prev = acc[transaction.accountId] || new Prisma.Decimal(0);
+      acc[transaction.accountId] = prev.plus(change);
       return acc;
     }, {});
 
@@ -66,7 +76,7 @@ export async function bulkDeleteTransactions(transactionIds) {
       db.$transaction(async (tx) => {
         await tx.transaction.deleteMany({
           where: {
-            id: { in: transactionIds },
+            id: { in: transactions.map((t) => t.id) },
             userId: user.id,
           },
         });
@@ -74,14 +84,16 @@ export async function bulkDeleteTransactions(transactionIds) {
         for (const [accountId, balanceChange] of Object.entries(
           accountBalanceChanges
         )) {
-          await tx.account.update({
-            where: { id: accountId, userId: user.id },
-            data: {
-              balance: {
-                increment: balanceChange,
+          if (!balanceChange.isZero()) {
+            await tx.account.update({
+              where: { id: accountId, userId: user.id },
+              data: {
+                balance: {
+                  increment: balanceChange,
+                },
               },
-            },
-          });
+            });
+          }
         }
       })
     );
@@ -95,18 +107,25 @@ export async function bulkDeleteTransactions(transactionIds) {
     return { success: true, deletedCount: transactions.length };
   } catch (error) {
     console.error("[bulkDeleteTransactions] Error:", error?.message);
-    return { success: false, error: error.message || "Failed to delete transactions" };
+    return {
+      success: false,
+      error: error.message || "Failed to delete transactions",
+    };
   }
 }
 
 export async function updateDefaultAccount(accountId) {
   try {
-    const { user } = await requireAuthUser();
+    const parsedId = uuidSchema.parse(accountId);
+    const { clerkUserId, user } = await requireAuthUser();
+
+    const req = await request();
+    await enforceRateLimit(req, clerkUserId, 1);
 
     const updatedAccount = await withDbRetry(() =>
       db.$transaction(async (tx) => {
-        const target = await tx.account.findUnique({
-          where: { id: accountId, userId: user.id },
+        const target = await tx.account.findFirst({
+          where: { id: parsedId, userId: user.id },
         });
         if (!target) {
           throw new Error("Account not found");
@@ -122,7 +141,7 @@ export async function updateDefaultAccount(accountId) {
 
         return await tx.account.update({
           where: {
-            id: accountId,
+            id: parsedId,
             userId: user.id,
           },
           data: { isDefault: true },
@@ -131,29 +150,36 @@ export async function updateDefaultAccount(accountId) {
     );
 
     revalidatePath("/dashboard");
-    revalidatePath(`/account/${accountId}`);
+    revalidatePath(`/account/${parsedId}`);
     return { success: true, data: serializeRecord(updatedAccount) };
   } catch (error) {
     console.error("[updateDefaultAccount] Error:", error?.message);
-    return { success: false, error: error.message || "Failed to update default account" };
+    return {
+      success: false,
+      error: error.message || "Failed to update default account",
+    };
   }
 }
 
 export async function deleteAccount(accountId) {
   try {
-    const { user } = await requireAuthUser();
+    const parsedId = uuidSchema.parse(accountId);
+    const { clerkUserId, user } = await requireAuthUser();
+
+    const req = await request();
+    await enforceRateLimit(req, clerkUserId, 1);
 
     await withDbRetry(() =>
       db.$transaction(async (tx) => {
-        const existing = await tx.account.findUnique({
-          where: { id: accountId, userId: user.id },
+        const existing = await tx.account.findFirst({
+          where: { id: parsedId, userId: user.id },
         });
         if (!existing) {
           throw new Error("Account not found");
         }
 
         await tx.account.delete({
-          where: { id: accountId, userId: user.id },
+          where: { id: parsedId, userId: user.id },
         });
 
         if (existing.isDefault) {
@@ -163,7 +189,7 @@ export async function deleteAccount(accountId) {
           });
           if (fallback) {
             await tx.account.update({
-              where: { id: fallback.id },
+              where: { id: fallback.id, userId: user.id },
               data: { isDefault: true },
             });
           }
@@ -176,6 +202,9 @@ export async function deleteAccount(accountId) {
     return { success: true };
   } catch (error) {
     console.error("[deleteAccount] Error:", error?.message);
-    return { success: false, error: error.message || "Failed to delete account" };
+    return {
+      success: false,
+      error: error.message || "Failed to delete account",
+    };
   }
 }

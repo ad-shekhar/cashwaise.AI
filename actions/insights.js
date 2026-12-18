@@ -1,13 +1,26 @@
 "use server";
 
+import { request } from "@arcjet/next";
 import { db, serializeRecord, withDbRetry } from "@/lib/prisma";
 import { requireAuthUser } from "@/lib/auth";
+import { enforceRateLimit } from "@/lib/arcjet";
 import { computePersonalInflationSnapshot } from "@/lib/finance/inflation";
 import { evaluateWealthAndMarketHealth } from "@/lib/finance/market";
 import { generateMonthlyAIInsights } from "@/lib/ai/gemini";
 
 export async function getFinancialIntelligence() {
-  const { user } = await requireAuthUser();
+  const { clerkUserId, user } = await requireAuthUser();
+
+  try {
+    const req = await request();
+    await enforceRateLimit(req, clerkUserId, 1);
+  } catch (error) {
+    // Allow page load telemetry if rate-limit request context isn't available during RSC prefetch,
+    // while strictly propagating actual Arcjet rate-limit denials.
+    if (/too many requests|blocked/i.test(error?.message || "")) {
+      throw error;
+    }
+  }
 
   const [accountsRaw, transactionsRaw, budgetRaw] = await Promise.all([
     withDbRetry(() =>

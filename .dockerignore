@@ -1,0 +1,25 @@
+# Dependencies & build outputs
+node_modules
+.next
+out
+build
+coverage
+
+# Git & editor metadata
+.git
+.gitignore
+.vscode
+.idea
+
+# Local secrets & environment files (never bake into image layers)
+.env
+.env.*
+!.env.example
+
+# Logs & OS artifacts
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+.DS_Store
+Thumbs.db
+*.tsbuildinfo

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { Prisma } from "@prisma/client";
 import { request } from "@arcjet/next";
 import { db, serializeRecord, withDbRetry } from "@/lib/prisma";
 import { requireAuthUser } from "@/lib/auth";
@@ -35,6 +36,7 @@ export async function createAccount(rawData) {
     await enforceRateLimit(req, clerkUserId, 1);
 
     const parsed = accountSchema.parse(rawData);
+    const balanceDec = new Prisma.Decimal(parsed.balance.toFixed(2));
 
     const account = await withDbRetry(() =>
       db.$transaction(async (tx) => {
@@ -57,7 +59,7 @@ export async function createAccount(rawData) {
             name: parsed.name,
             type: parsed.type,
             institution: parsed.institution || null,
-            balance: parsed.balance,
+            balance: balanceDec,
             isDefault: shouldBeDefault,
             userId: user.id,
           },
