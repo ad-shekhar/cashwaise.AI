@@ -46,8 +46,17 @@ const QUICK_PROMPTS = [
 ];
 
 export function InsightsWorkbench({ intel }) {
-  const { user, inflation, marketHealth, aiInsights } = intel;
+  const { user, inflation, marketHealth, aiInsights, cpiSnapshots = [] } = intel;
   const currency = user.currency || "INR";
+  const [cpiWindow, setCpiWindow] = useState("3M");
+
+  const activeWindow =
+    inflation.windows?.[cpiWindow] || {
+      personalCpi: inflation.personalInflationRate,
+      breakdown: inflation.basketBreakdown || [],
+      historyStatus: inflation.historyStatus,
+      totalSpend: 0,
+    };
 
   const [messages, setMessages] = useState([
     {
@@ -396,24 +405,44 @@ export function InsightsWorkbench({ intel }) {
 
             {/* Category Inflation Basket */}
             <Card className="fintech-card">
-              <CardHeader>
-                <CardTitle className="text-base font-semibold">
-                  Your Personal CPI Basket (90D Spend)
-                </CardTitle>
-                <CardDescription className="text-xs">
-                  How your actual spending weights drive your personal inflation
-                </CardDescription>
+              <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <CardTitle className="text-base font-semibold">
+                    Personal CPI Basket ({cpiWindow} Rolling:{" "}
+                    {activeWindow.personalCpi}%)
+                  </CardTitle>
+                  <CardDescription className="text-xs">
+                    {activeWindow.historyStatus === "INSUFFICIENT_HISTORY"
+                      ? "Early estimate (<60d window) • Category weights & attribution"
+                      : "Verified spending weights & category attribution"}
+                  </CardDescription>
+                </div>
+
+                <div className="inline-flex rounded-lg border p-0.5 bg-muted/40 self-start">
+                  {["3M", "6M", "YOY"].map((win) => (
+                    <Button
+                      key={win}
+                      type="button"
+                      size="sm"
+                      variant={cpiWindow === win ? "secondary" : "ghost"}
+                      className="h-7 px-2.5 text-xs font-mono"
+                      onClick={() => setCpiWindow(win)}
+                    >
+                      {win}
+                    </Button>
+                  ))}
+                </div>
               </CardHeader>
-              <CardContent>
-                {inflation.basketBreakdown.length === 0 ? (
-                  <div className="h-[310px] flex items-center justify-center text-sm text-muted-foreground">
+              <CardContent className="space-y-4">
+                {activeWindow.breakdown.length === 0 ? (
+                  <div className="h-[260px] flex items-center justify-center text-sm text-muted-foreground">
                     Record categorized expenses to build your CPI basket
                   </div>
                 ) : (
-                  <div className="h-[310px]">
+                  <div className="h-[260px]">
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart
-                        data={inflation.basketBreakdown.slice(0, 7)}
+                        data={activeWindow.breakdown.slice(0, 7)}
                         layout="vertical"
                         margin={{ left: 20, right: 16 }}
                       >
@@ -452,6 +481,30 @@ export function InsightsWorkbench({ intel }) {
                         />
                       </BarChart>
                     </ResponsiveContainer>
+                  </div>
+                )}
+
+                {inflation.recurringAttribution && (
+                  <div className="rounded-lg border bg-muted/20 p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="text-muted-foreground">
+                      Recurring &amp; Subscriptions Share:
+                    </span>
+                    <span className="font-mono font-semibold tabular-nums">
+                      {formatCurrency(inflation.recurringAttribution.spend, currency)} (
+                      {inflation.recurringAttribution.sharePercent}% @{" "}
+                      {inflation.recurringAttribution.inflationRate}% CPI)
+                    </span>
+                  </div>
+                )}
+
+                {cpiSnapshots.length > 0 && (
+                  <div className="pt-2 border-t flex flex-wrap items-center gap-2 text-xs">
+                    <span className="text-muted-foreground">Saved Monthly Snapshots:</span>
+                    {cpiSnapshots.slice(0, 4).map((snap) => (
+                      <Badge key={snap.id} variant="outline" className="font-mono text-[10px]">
+                        {snap.monthKey}: {snap.personalCpi}%
+                      </Badge>
+                    ))}
                   </div>
                 )}
               </CardContent>
