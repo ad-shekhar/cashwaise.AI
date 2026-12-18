@@ -7,6 +7,7 @@ import { inboundEmailPayloadSchema } from "@/app/lib/schema";
 import { parseBankAlertEmail } from "@/lib/ai/gemini";
 import { computeTransactionFingerprint } from "@/lib/ingestion/fingerprint";
 import { evaluateBudgetAlert } from "@/lib/services/budget-alert";
+import { getFriendlyErrorMessage } from "@/lib/errors";
 
 function timingSafeSecretEqual(provided, expected) {
   if (!provided || !expected) return false;
@@ -53,7 +54,10 @@ export async function POST(req) {
     const parsedPayload = inboundEmailPayloadSchema.safeParse(rawBody);
     if (!parsedPayload.success) {
       return NextResponse.json(
-        { error: "Invalid email payload", details: parsedPayload.error.errors },
+        {
+          error:
+            parsedPayload.error.issues?.[0]?.message || "Invalid email payload",
+        },
         { status: 400 }
       );
     }
@@ -191,7 +195,7 @@ export async function POST(req) {
   } catch (error) {
     console.error("[Inbound Email Webhook] Error:", error?.message);
     return NextResponse.json(
-      { error: error?.message || "Webhook processing failed" },
+      { error: getFriendlyErrorMessage(error, "Webhook processing failed") },
       { status: 500 }
     );
   }

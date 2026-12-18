@@ -12,6 +12,7 @@ import { parseStatementText } from "@/lib/ingestion/statement-parser";
 import { extractStatementFromPdf } from "@/lib/ai/gemini";
 import { evaluateBudgetAlert } from "@/lib/services/budget-alert";
 import { getMonthBounds } from "@/lib/format";
+import { getFriendlyErrorMessage } from "@/lib/errors";
 
 /**
  * Parses an uploaded CSV, CAMS/KFintech CAS, or PDF statement into a
@@ -156,7 +157,7 @@ export async function previewStatementImport(formData) {
     console.error("[previewStatementImport] Error:", error?.message);
     return {
       success: false,
-      error: error?.message || "Failed to parse statement",
+      error: getFriendlyErrorMessage(error, "Failed to parse statement"),
     };
   }
 }
@@ -302,7 +303,7 @@ export async function commitStatementImport(rawPayload) {
     console.error("[commitStatementImport] Error:", error?.message);
     return {
       success: false,
-      error: error?.message || "Failed to commit statement import",
+      error: getFriendlyErrorMessage(error, "Failed to commit statement import"),
     };
   }
 }

@@ -9,6 +9,7 @@ import { enforceRateLimit } from "@/lib/arcjet";
 import { budgetSchema, uuidSchema } from "@/app/lib/schema";
 import { getMonthBounds, getMonthKey } from "@/lib/format";
 import { evaluateBudgetAlert } from "@/lib/services/budget-alert";
+import { getFriendlyErrorMessage } from "@/lib/errors";
 
 export async function getCurrentBudget(accountId = null) {
   try {
@@ -143,7 +144,10 @@ export async function updateBudget(input) {
     };
   } catch (error) {
     console.error("[updateBudget] Error:", error?.message);
-    return { success: false, error: error.message || "Failed to update budget" };
+    return {
+      success: false,
+      error: getFriendlyErrorMessage(error, "Failed to update budget"),
+    };
   }
 }
 
@@ -179,6 +183,9 @@ export async function triggerTestBudgetAlert() {
     };
   } catch (error) {
     console.error("[triggerTestBudgetAlert] Error:", error?.message);
-    return { success: false, error: error.message || "Test alert failed" };
+    return {
+      success: false,
+      error: getFriendlyErrorMessage(error, "Test alert failed"),
+    };
   }
 }

@@ -13,6 +13,7 @@ import {
 } from "@/app/lib/schema";
 import { extractReceiptWithOCR } from "@/lib/ai/gemini";
 import { evaluateBudgetAlert } from "@/lib/services/budget-alert";
+import { getFriendlyErrorMessage } from "@/lib/errors";
 
 const ALLOWED_RECEIPT_TYPES = new Set([
   "image/jpeg",
@@ -134,7 +135,7 @@ export async function createTransaction(rawData) {
     console.error("[createTransaction] Error:", error?.message);
     return {
       success: false,
-      error: error.message || "Failed to create transaction",
+      error: getFriendlyErrorMessage(error, "Failed to create transaction"),
     };
   }
 }
@@ -282,7 +283,7 @@ export async function updateTransaction(id, rawData) {
     console.error("[updateTransaction] Error:", error?.message);
     return {
       success: false,
-      error: error.message || "Failed to update transaction",
+      error: getFriendlyErrorMessage(error, "Failed to update transaction"),
     };
   }
 }
@@ -373,7 +374,10 @@ export async function scanReceipt(input) {
     console.error("[scanReceipt] Error:", error?.message);
     return {
       success: false,
-      error: error.message || "Failed to scan receipt. Please try again.",
+      error: getFriendlyErrorMessage(
+        error,
+        "Failed to scan receipt. Please try again."
+      ),
     };
   }
 }

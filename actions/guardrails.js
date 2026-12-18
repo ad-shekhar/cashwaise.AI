@@ -11,6 +11,7 @@ import {
   anomalyStatusUpdateSchema,
 } from "@/app/lib/schema";
 import { detectAnomaliesFromTransactions } from "@/lib/finance/anomalies";
+import { getFriendlyErrorMessage } from "@/lib/errors";
 
 export async function getGuardrailsOverview() {
   const { user } = await requireAuthUser();
@@ -102,7 +103,7 @@ export async function runAnomalyScanNow() {
     console.error("[runAnomalyScanNow] Error:", error?.message);
     return {
       success: false,
-      error: error?.message || "Failed to scan for anomalies",
+      error: getFriendlyErrorMessage(error, "Failed to scan for anomalies"),
     };
   }
 }
@@ -146,7 +147,7 @@ export async function updateAlertChannels(rawData) {
     console.error("[updateAlertChannels] Error:", error?.message);
     return {
       success: false,
-      error: error?.message || "Failed to save notification channels",
+      error: getFriendlyErrorMessage(error, "Failed to save notification channels"),
     };
   }
 }
@@ -176,7 +177,7 @@ export async function updateAnomalyStatus(rawData) {
     console.error("[updateAnomalyStatus] Error:", error?.message);
     return {
       success: false,
-      error: error?.message || "Failed to update anomaly status",
+      error: getFriendlyErrorMessage(error, "Failed to update anomaly status"),
     };
   }
 }

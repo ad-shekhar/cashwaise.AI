@@ -5,6 +5,7 @@ import { publicAuditInputSchema } from "@/app/lib/schema";
 import { parseStatementText } from "@/lib/ingestion/statement-parser";
 import { extractStatementFromPdf } from "@/lib/ai/gemini";
 import { runPublicStatementAudit } from "@/lib/finance/public-audit";
+import { getFriendlyErrorMessage } from "@/lib/errors";
 
 const MAX_PUBLIC_AUDIT_FILE_BYTES = 4 * 1024 * 1024; // 4MB
 
@@ -213,7 +214,7 @@ export async function POST(req) {
     return NextResponse.json(
       {
         success: false,
-        error: error?.message || "Failed to run statement audit.",
+        error: getFriendlyErrorMessage(error, "Failed to run statement audit."),
       },
       { status: 500 }
     );

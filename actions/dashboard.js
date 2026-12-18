@@ -7,6 +7,7 @@ import { db, serializeRecord, withDbRetry } from "@/lib/prisma";
 import { requireAuthUser } from "@/lib/auth";
 import { enforceRateLimit } from "@/lib/arcjet";
 import { accountSchema } from "@/app/lib/schema";
+import { getFriendlyErrorMessage } from "@/lib/errors";
 
 export async function getUserAccounts() {
   const { user } = await requireAuthUser();
@@ -72,7 +73,10 @@ export async function createAccount(rawData) {
     return { success: true, data: serializeRecord(account) };
   } catch (error) {
     console.error("[createAccount] Error:", error?.message);
-    return { success: false, error: error.message || "Failed to create account" };
+    return {
+      success: false,
+      error: getFriendlyErrorMessage(error, "Failed to create account"),
+    };
   }
 }
 

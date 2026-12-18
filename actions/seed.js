@@ -8,6 +8,7 @@ import { db, withDbRetry } from "@/lib/prisma";
 import { requireAuthUser } from "@/lib/auth";
 import { enforceRateLimit } from "@/lib/arcjet";
 import { uuidSchema } from "@/app/lib/schema";
+import { getFriendlyErrorMessage } from "@/lib/errors";
 
 const CATEGORIES = {
   INCOME: [
@@ -185,7 +186,7 @@ export async function seedTransactions(targetAccountId = null) {
     console.error("[seedTransactions] Error:", error?.message);
     return {
       success: false,
-      error: error.message || "Failed to seed transactions",
+      error: getFriendlyErrorMessage(error, "Failed to seed transactions"),
     };
   }
 }

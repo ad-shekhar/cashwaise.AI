@@ -3,6 +3,7 @@ import { requireAuthUser } from "@/lib/auth";
 import { enforceRateLimit } from "@/lib/arcjet";
 import { askFinancialCopilot } from "@/lib/ai/gemini";
 import { assistantQuestionSchema } from "@/app/lib/schema";
+import { getFriendlyErrorMessage } from "@/lib/errors";
 
 export async function POST(req) {
   try {
@@ -13,7 +14,7 @@ export async function POST(req) {
     const parsedBody = assistantQuestionSchema.safeParse(body);
     if (!parsedBody.success) {
       return NextResponse.json(
-        { error: parsedBody.error.errors[0]?.message || "Invalid question." },
+        { error: parsedBody.error.issues?.[0]?.message || "Invalid question." },
         { status: 400 }
       );
     }
@@ -40,7 +41,7 @@ export async function POST(req) {
         ? 429
         : 500;
     return NextResponse.json(
-      { error: error?.message || "Failed to generate AI response" },
+      { error: getFriendlyErrorMessage(error, "Failed to generate AI response") },
       { status }
     );
   }

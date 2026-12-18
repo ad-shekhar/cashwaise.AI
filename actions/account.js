@@ -7,6 +7,7 @@ import { db, serializeRecord, withDbRetry } from "@/lib/prisma";
 import { requireAuthUser } from "@/lib/auth";
 import { enforceRateLimit } from "@/lib/arcjet";
 import { bulkDeleteSchema, uuidSchema } from "@/app/lib/schema";
+import { getFriendlyErrorMessage } from "@/lib/errors";
 
 export async function getAccountWithTransactions(accountId) {
   const parsedId = uuidSchema.safeParse(accountId);
@@ -109,7 +110,7 @@ export async function bulkDeleteTransactions(transactionIds) {
     console.error("[bulkDeleteTransactions] Error:", error?.message);
     return {
       success: false,
-      error: error.message || "Failed to delete transactions",
+      error: getFriendlyErrorMessage(error, "Failed to delete transactions"),
     };
   }
 }
@@ -156,7 +157,7 @@ export async function updateDefaultAccount(accountId) {
     console.error("[updateDefaultAccount] Error:", error?.message);
     return {
       success: false,
-      error: error.message || "Failed to update default account",
+      error: getFriendlyErrorMessage(error, "Failed to update default account"),
     };
   }
 }
@@ -204,7 +205,7 @@ export async function deleteAccount(accountId) {
     console.error("[deleteAccount] Error:", error?.message);
     return {
       success: false,
-      error: error.message || "Failed to delete account",
+      error: getFriendlyErrorMessage(error, "Failed to delete account"),
     };
   }
 }
