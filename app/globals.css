@@ -8,58 +8,58 @@ html {
 
 @layer base {
   :root {
-    --background: 210 25% 98%;
+    --background: 0 0% 98%;
     --foreground: 222 47% 11%;
     --card: 0 0% 100%;
     --card-foreground: 222 47% 11%;
     --popover: 0 0% 100%;
     --popover-foreground: 222 47% 11%;
     --primary: 222 47% 11%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 214 32% 94%;
+    --primary-foreground: 0 0% 98%;
+    --secondary: 220 14% 96%;
     --secondary-foreground: 222 47% 11%;
-    --muted: 214 32% 95%;
+    --muted: 220 14% 96%;
     --muted-foreground: 215 16% 47%;
-    --accent: 214 32% 94%;
+    --accent: 220 14% 96%;
     --accent-foreground: 222 47% 11%;
     --destructive: 347 77% 50%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 214 32% 90%;
-    --input: 214 32% 88%;
-    --ring: 221 83% 53%;
-    --chart-1: 221 83% 53%;
-    --chart-2: 160 84% 39%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 220 13% 91%;
+    --input: 220 13% 91%;
+    --ring: 243 75% 59%;
+    --chart-1: 243 75% 59%;
+    --chart-2: 158 64% 39%;
     --chart-3: 347 77% 50%;
     --chart-4: 38 92% 50%;
-    --chart-5: 262 83% 58%;
-    --radius: 0.65rem;
+    --chart-5: 220 13% 46%;
+    --radius: 0.625rem;
   }
 
   .dark {
-    --background: 224 45% 6%;
-    --foreground: 210 40% 96%;
-    --card: 223 39% 9%;
-    --card-foreground: 210 40% 96%;
-    --popover: 223 39% 9%;
-    --popover-foreground: 210 40% 96%;
-    --border: 217 27% 17%;
-    --input: 217 27% 19%;
-    --primary: 210 40% 98%;
-    --primary-foreground: 222 47% 11%;
-    --secondary: 217 27% 15%;
-    --secondary-foreground: 210 40% 96%;
-    --muted: 217 27% 14%;
-    --muted-foreground: 215 20% 62%;
-    --accent: 217 27% 16%;
-    --accent-foreground: 210 40% 98%;
+    --background: 240 10% 3.9%;
+    --foreground: 0 0% 98%;
+    --card: 240 6% 10%;
+    --card-foreground: 0 0% 98%;
+    --popover: 240 6% 10%;
+    --popover-foreground: 0 0% 98%;
+    --border: 240 4% 16%;
+    --input: 240 4% 16%;
+    --primary: 0 0% 98%;
+    --primary-foreground: 240 10% 3.9%;
+    --secondary: 240 4% 16%;
+    --secondary-foreground: 0 0% 98%;
+    --muted: 240 4% 16%;
+    --muted-foreground: 240 5% 65%;
+    --accent: 240 4% 16%;
+    --accent-foreground: 0 0% 98%;
     --destructive: 347 77% 55%;
-    --destructive-foreground: 210 40% 98%;
-    --ring: 217 91% 60%;
-    --chart-1: 217 91% 60%;
-    --chart-2: 160 84% 45%;
+    --destructive-foreground: 0 0% 98%;
+    --ring: 243 75% 65%;
+    --chart-1: 243 75% 65%;
+    --chart-2: 158 64% 45%;
     --chart-3: 347 77% 58%;
     --chart-4: 38 92% 55%;
-    --chart-5: 262 83% 65%;
+    --chart-5: 240 5% 65%;
   }
 }
 
@@ -68,42 +68,20 @@ html {
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground antialiased selection:bg-blue-600/20 selection:text-blue-600;
+    @apply bg-background text-foreground antialiased selection:bg-indigo-600/15 selection:text-indigo-700 dark:selection:text-indigo-300;
   }
 }
 
 @layer utilities {
-  .gradient {
-    @apply bg-gradient-to-r from-blue-600 via-indigo-600 to-emerald-500;
-  }
   .gradient-title {
-    @apply gradient font-bold tracking-tight text-transparent bg-clip-text;
+    @apply font-semibold tracking-tight text-foreground;
   }
   .fintech-card {
-    @apply rounded-xl border bg-card text-card-foreground shadow-sm transition-all duration-200;
+    @apply rounded-xl border bg-card text-card-foreground shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors duration-150;
   }
   .tabular-nums {
     font-variant-numeric: tabular-nums;
   }
-}
-
-.fintech-grid-bg {
-  background-image: radial-gradient(hsl(var(--border)) 1px, transparent 1px);
-  background-size: 24px 24px;
-}
-
-.hero-image-wrapper {
-  perspective: 1200px;
-}
-
-.hero-image {
-  transform: rotateX(8deg) scale(0.99);
-  transition: transform 0.5s ease-out;
-  will-change: transform;
-}
-
-.hero-image.scrolled {
-  transform: rotateX(0deg) scale(1);
 }
 
 @keyframes gradientMove {

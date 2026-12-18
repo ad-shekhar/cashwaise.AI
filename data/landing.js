@@ -1,100 +1,93 @@
 import {
-  Activity,
-  BellRing,
-  Bot,
-  CreditCard,
+  Bell,
+  CalendarClock,
   Flame,
   LineChart,
   Receipt,
   ShieldCheck,
+  TrendingUp,
   Wallet,
 } from "lucide-react";
 
 export const statsData = [
   {
     value: "6.4%",
-    label: "Avg. Personal Inflation Tracked",
+    label: "Avg. personal inflation tracked",
   },
   {
-    value: "<1.2s",
-    label: "Instant AI Receipt Capture",
+    value: "< 2s",
+    label: "Receipt capture",
   },
   {
-    value: "3-Tier",
-    label: "Instant Red-Zone Alerts",
+    value: "80 / 90%",
+    label: "Early spending alerts",
   },
   {
-    value: "5 Types",
-    label: "Bank, Demat & Credit Ledgers",
+    value: "5 types",
+    label: "Bank, Demat & credit accounts",
   },
 ];
 
 export const featuresData = [
   {
-    icon: <Flame className="h-6 w-6 text-rose-500" />,
-    badge: "Personal CPI",
-    title: "Personal Inflation & Cash Drag",
+    icon: <Flame className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />,
+    title: "Personal inflation & idle cash loss",
     description:
-      "Measure your true cost-of-living inflation from real expenses and see how much purchasing power idle bank cash loses every month.",
+      "Measure your real cost of living from actual spending and see how much purchasing power idle bank cash loses every month.",
   },
   {
-    icon: <BellRing className="h-6 w-6 text-amber-500" />,
-    badge: "Instant Guardrails",
-    title: "Real-Time Red-Zone Alerts",
+    icon: <Bell className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />,
+    title: "Proactive spending alerts",
     description:
-      "Receive proactive email alerts at 80% Warning, 90% Red Zone, and 100% Cap Exhaustion—with month-end burn projections.",
+      "Get a timely heads-up when monthly spending crosses 80%, 90%, or your full cap—before you overrun your budget.",
   },
   {
-    icon: <Bot className="h-6 w-6 text-blue-600" />,
-    badge: "AI CFO Buddy",
-    title: "Grounded Financial Copilot",
+    icon: <TrendingUp className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />,
+    title: "Clear answers from your numbers",
     description:
-      "Ask anything about your cash runway, category drift, or surplus deployment—backed strictly by your live private ledger.",
+      "Ask plain questions about your cash runway, category trends, or surplus cash—grounded strictly in your own transactions.",
   },
   {
-    icon: <LineChart className="h-6 w-6 text-emerald-500" />,
-    badge: "Real Yield",
-    title: "Beats-Inflation Market Matrix",
+    icon: <LineChart className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />,
+    title: "Real returns after inflation & tax",
     description:
-      "Compare Savings, T-Bills, Arbitrage Funds, Gold, and Index Equity against your personal inflation hurdle after taxes.",
+      "Compare savings accounts, T-bills, arbitrage funds, gold, and index funds side by side against your personal inflation rate.",
   },
   {
-    icon: <Receipt className="h-6 w-6 text-indigo-500" />,
-    badge: "Smart Scan",
-    title: "One-Tap Receipt & Bill Capture",
+    icon: <Receipt className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />,
+    title: "One-tap receipt & statement import",
     description:
-      "Snap any invoice or UPI slip—smart vision extracts merchant, amount, date, and inflation category in seconds.",
+      "Upload bank CSVs, mutual fund statements, or receipt photos without duplicate entries or manual spreadsheet cleanup.",
   },
   {
-    icon: <Wallet className="h-6 w-6 text-cyan-500" />,
-    badge: "Private Ledger",
-    title: "Automated Recurring Tracking",
+    icon: <CalendarClock className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />,
+    title: "Automated recurring tracking",
     description:
-      "Unify Current, Savings, Demat, Mutual Fund, and Credit accounts in one bank-grade private ledger with zero ads or loan spam.",
+      "Keep bank, Demat, mutual fund, and credit card accounts updated automatically in one private place with zero ads.",
   },
 ];
 
 export const howItWorksData = [
   {
-    icon: <CreditCard className="h-6 w-6 text-blue-600" />,
+    icon: <Wallet className="h-5 w-5 text-foreground" />,
     step: "01",
-    title: "Set Up in Under 60 Seconds",
+    title: "Add your accounts",
     description:
-      "Connect Bank, Demat, Investment, or Credit accounts—or load a 90-day sample portfolio in one click to explore immediately.",
+      "Create bank, Demat, investment, or credit accounts in under a minute—or load sample data to explore right away.",
   },
   {
-    icon: <Activity className="h-6 w-6 text-indigo-600" />,
+    icon: <TrendingUp className="h-5 w-5 text-foreground" />,
     step: "02",
-    title: "Track Burn & Personal CPI",
+    title: "Track spending & personal inflation",
     description:
-      "Watch live cashflow velocity, red-zone budget pacing, and your basket-weighted personal inflation update on every transaction.",
+      "Import a statement or scan receipts to see your cash flow, budget pace, and true personal inflation update live.",
   },
   {
-    icon: <ShieldCheck className="h-6 w-6 text-emerald-600" />,
+    icon: <ShieldCheck className="h-5 w-5 text-foreground" />,
     step: "03",
-    title: "Protect Purchasing Power",
+    title: "Protect your purchasing power",
     description:
-      "Use the AI CFO and 10-year Purchasing Power Simulator to move idle cash from 3% savings into inflation-beating assets.",
+      "Spot idle cash loss early and compare inflation-beating options across debt, gold, and equity.",
   },
 ];
 
@@ -104,20 +97,20 @@ export const testimonialsData = [
     role: "Product Lead & Angel Investor",
     image: "https://randomuser.me/api/portraits/men/75.jpg",
     quote:
-      "Seeing my personal inflation at 7.1% while my savings cash earned 3% was a wake-up call. CashWise.AI connects daily spending directly to Demat wealth decisions.",
+      "Seeing my personal inflation at 7.1% while my savings earned 3% made the tradeoff obvious. CashWise ties everyday spending to long-term wealth.",
   },
   {
     name: "Sarah Johnson",
     role: "Founder, Studio Nine",
     image: "https://randomuser.me/api/portraits/women/75.jpg",
     quote:
-      "The 90% red-zone alerts catch big expenses before we blow the monthly budget, and one-tap receipt capture saves hours every week.",
+      "The 90% spending alert catches large charges before the month gets away from us, and statement imports take less than a minute.",
   },
   {
     name: "Rohan Kulkarni",
-    role: "Principal Quantitative Analyst",
+    role: "Quantitative Analyst",
     image: "https://randomuser.me/api/portraits/men/32.jpg",
     quote:
-      "Finally a personal wealth platform that feels like an institutional terminal—accurate numbers, real-yield hurdles, and zero loan spam.",
+      "Calm, uncluttered, and accurate. Clean numbers, real after-tax comparisons, and no noisy upsells.",
   },
 ];
