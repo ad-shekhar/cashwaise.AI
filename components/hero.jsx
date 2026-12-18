@@ -13,7 +13,7 @@ const HeroSection = () => {
           Private beta · India
         </p>
 
-        <h1 className="text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight text-foreground leading-[1.08] mb-5 max-w-3xl mx-auto">
+        <h1 className="text-4xl sm:text-5xl lg:text-[56px] font-semibold tracking-tight text-foreground leading-[1.08] mb-5 max-w-5xl mx-auto [text-wrap:balance]">
           See what your money is actually worth.
         </h1>
 
