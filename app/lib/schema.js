@@ -8,6 +8,15 @@ export const ACCOUNT_TYPES = [
   "CREDIT",
 ];
 
+const MAX_DECIMAL_AMOUNT = 999999999999.99;
+
+export const uuidSchema = z.string().uuid("Invalid resource identifier");
+
+export const bulkDeleteSchema = z
+  .array(uuidSchema)
+  .min(1, "Select at least one transaction")
+  .max(200, "Cannot delete more than 200 transactions at once");
+
 export const accountSchema = z.object({
   name: z
     .string()
@@ -24,7 +33,10 @@ export const accountSchema = z.object({
   balance: z
     .union([z.string(), z.number()])
     .transform((val) => Number(val))
-    .refine((val) => Number.isFinite(val), "Please enter a valid balance"),
+    .refine(
+      (val) => Number.isFinite(val) && Math.abs(val) <= MAX_DECIMAL_AMOUNT,
+      "Please enter a valid balance"
+    ),
   isDefault: z.boolean().default(false),
 });
 
@@ -35,7 +47,8 @@ export const transactionSchema = z
       .union([z.string(), z.number()])
       .transform((val) => Number(val))
       .refine(
-        (val) => Number.isFinite(val) && val > 0,
+        (val) =>
+          Number.isFinite(val) && val > 0 && val <= MAX_DECIMAL_AMOUNT,
         "Amount must be greater than 0"
       ),
     description: z
@@ -51,8 +64,8 @@ export const transactionSchema = z
       .optional()
       .or(z.literal("")),
     date: z.coerce.date({ required_error: "Date is required" }),
-    accountId: z.string().min(1, "Account is required"),
-    category: z.string().min(1, "Category is required"),
+    accountId: uuidSchema,
+    category: z.string().trim().min(1, "Category is required").max(60),
     isRecurring: z.boolean().default(false),
     recurringInterval: z
       .enum(["DAILY", "WEEKLY", "MONTHLY", "YEARLY"])
@@ -69,13 +82,25 @@ export const transactionSchema = z
     }
   });
 
+export const transactionQuerySchema = z
+  .object({
+    accountId: uuidSchema.optional(),
+    type: z.enum(["INCOME", "EXPENSE"]).optional(),
+    category: z.string().trim().min(1).max(60).optional(),
+    startDate: z.coerce.date().optional(),
+    endDate: z.coerce.date().optional(),
+    limit: z.coerce.number().int().min(1).max(500).optional(),
+  })
+  .strict();
+
 export const budgetSchema = z
   .object({
     amount: z
       .union([z.string(), z.number()])
       .transform((val) => Number(val))
       .refine(
-        (val) => Number.isFinite(val) && val > 0,
+        (val) =>
+          Number.isFinite(val) && val > 0 && val <= MAX_DECIMAL_AMOUNT,
         "Monthly budget cap must be greater than 0"
       ),
     warningThreshold: z.coerce.number().int().min(50).max(95).default(80),
@@ -90,3 +115,11 @@ export const budgetSchema = z
       });
     }
   });
+
+export const assistantQuestionSchema = z.object({
+  question: z
+    .string()
+    .trim()
+    .min(1, "Please enter a question")
+    .max(1000, "Question must be under 1000 characters"),
+});

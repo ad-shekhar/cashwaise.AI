@@ -13,15 +13,15 @@ import {
 export const statsData = [
   {
     value: "6.4%",
-    label: "Avg. Personal CPI Tracked",
+    label: "Avg. Personal Inflation Tracked",
   },
   {
     value: "<1.2s",
-    label: "Gemini Vision Receipt OCR",
+    label: "Instant AI Receipt Capture",
   },
   {
     value: "3-Tier",
-    label: "Red-Zone Resend Guardrails",
+    label: "Instant Red-Zone Alerts",
   },
   {
     value: "5 Types",
@@ -32,45 +32,45 @@ export const statsData = [
 export const featuresData = [
   {
     icon: <Flame className="h-6 w-6 text-rose-500" />,
-    badge: "Inflation Engine",
-    title: "Personal CPI & Cash Drag",
+    badge: "Personal CPI",
+    title: "Personal Inflation & Cash Drag",
     description:
-      "Calculate your true basket-weighted personal inflation rate from real transactions and measure purchasing power erosion on idle cash.",
+      "Measure your true cost-of-living inflation from real expenses and see how much purchasing power idle bank cash loses every month.",
   },
   {
     icon: <BellRing className="h-6 w-6 text-amber-500" />,
-    badge: "Resend Architecture",
+    badge: "Instant Guardrails",
     title: "Real-Time Red-Zone Alerts",
     description:
-      "Instant tiered email alerts at 80% Warning, 90% Red Zone, and 100% Exhaustion—complete with burn-pace projections and audit logs.",
+      "Receive proactive email alerts at 80% Warning, 90% Red Zone, and 100% Cap Exhaustion—with month-end burn projections.",
   },
   {
     icon: <Bot className="h-6 w-6 text-blue-600" />,
     badge: "AI CFO Buddy",
-    title: "Context-Aware AI Copilot",
+    title: "Grounded Financial Copilot",
     description:
-      "Ask anything about your cash runway, category drift, or surplus deployment—backed by your live PostgreSQL ledger and Gemini models.",
+      "Ask anything about your cash runway, category drift, or surplus deployment—backed strictly by your live private ledger.",
   },
   {
     icon: <LineChart className="h-6 w-6 text-emerald-500" />,
-    badge: "Market Matrix",
-    title: "Real Yield vs. Inflation",
+    badge: "Real Yield",
+    title: "Beats-Inflation Market Matrix",
     description:
-      "Benchmark Savings, T-Bills, AAA Bonds, Gold, and Index Equity against your personal inflation hurdle to spot real wealth compounding.",
+      "Compare Savings, T-Bills, Arbitrage Funds, Gold, and Index Equity against your personal inflation hurdle after taxes.",
   },
   {
     icon: <Receipt className="h-6 w-6 text-indigo-500" />,
-    badge: "Multi-Model OCR",
-    title: "Fault-Tolerant Receipt Scanner",
+    badge: "Smart Scan",
+    title: "One-Tap Receipt & Bill Capture",
     description:
-      "Snap any invoice or UPI slip. Gemini Vision extracts merchant, amount, date, and category with automatic model fallback and validation.",
+      "Snap any invoice or UPI slip—smart vision extracts merchant, amount, date, and inflation category in seconds.",
   },
   {
     icon: <Wallet className="h-6 w-6 text-cyan-500" />,
-    badge: "Unified Ledgers",
-    title: "Bank, Demat & Credit Sync",
+    badge: "Private Ledger",
+    title: "Automated Recurring Tracking",
     description:
-      "Manage Current, Savings, Demat, Investment, and Credit accounts in one atomic ledger with recurring automation via Inngest.",
+      "Unify Current, Savings, Demat, Mutual Fund, and Credit accounts in one bank-grade private ledger with zero ads or loan spam.",
   },
 ];
 
@@ -78,23 +78,23 @@ export const howItWorksData = [
   {
     icon: <CreditCard className="h-6 w-6 text-blue-600" />,
     step: "01",
-    title: "Connect Your Accounts",
+    title: "Set Up in Under 60 Seconds",
     description:
-      "Set up Bank, Demat, Investment, or Credit ledgers with one-click demo seeding or instant manual/OCR entry.",
+      "Connect Bank, Demat, Investment, or Credit accounts—or load a 90-day sample portfolio in one click to explore immediately.",
   },
   {
     icon: <Activity className="h-6 w-6 text-indigo-600" />,
     step: "02",
-    title: "Monitor Burn & Inflation",
+    title: "Track Burn & Personal CPI",
     description:
-      "Watch real-time cashflow, red-zone budget pacing, and category-weighted personal CPI update on every transaction.",
+      "Watch live cashflow velocity, red-zone budget pacing, and your basket-weighted personal inflation update on every transaction.",
   },
   {
     icon: <ShieldCheck className="h-6 w-6 text-emerald-600" />,
     step: "03",
-    title: "Outpace Inflation with AI",
+    title: "Protect Purchasing Power",
     description:
-      "Use the AI Finance Buddy and 10-year Purchasing Power Simulator to redeploy idle cash into inflation-beating assets.",
+      "Use the AI CFO and 10-year Purchasing Power Simulator to move idle cash from 3% savings into inflation-beating assets.",
   },
 ];
 
@@ -104,20 +104,20 @@ export const testimonialsData = [
     role: "Product Lead & Angel Investor",
     image: "https://randomuser.me/api/portraits/men/75.jpg",
     quote:
-      "Seeing my personal CPI at 7.1% while my checking cash earned 3% was a wake-up call. CashWise.AI bridges daily expense tracking and Demat allocation.",
+      "Seeing my personal inflation at 7.1% while my savings cash earned 3% was a wake-up call. CashWise.AI connects daily spending directly to Demat wealth decisions.",
   },
   {
     name: "Sarah Johnson",
     role: "Founder, Studio Nine",
     image: "https://randomuser.me/api/portraits/women/75.jpg",
     quote:
-      "The 90% red-zone email alerts fire the second a big vendor charge pushes us near cap, and the AI receipt scanner saves hours every week.",
+      "The 90% red-zone alerts catch big expenses before we blow the monthly budget, and one-tap receipt capture saves hours every week.",
   },
   {
     name: "Rohan Kulkarni",
     role: "Principal Quantitative Analyst",
     image: "https://randomuser.me/api/portraits/men/32.jpg",
     quote:
-      "Finally a personal finance tool that feels like an institutional terminal—tabular numbers, real-yield benchmarks, and zero fluff.",
+      "Finally a personal wealth platform that feels like an institutional terminal—accurate numbers, real-yield hurdles, and zero loan spam.",
   },
 ];

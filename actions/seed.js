@@ -1,9 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { Prisma } from "@prisma/client";
+import { request } from "@arcjet/next";
 import { subDays } from "date-fns";
 import { db, withDbRetry } from "@/lib/prisma";
 import { requireAuthUser } from "@/lib/auth";
+import { enforceRateLimit } from "@/lib/arcjet";
+import { uuidSchema } from "@/app/lib/schema";
 
 const CATEGORIES = {
   INCOME: [
@@ -43,12 +47,19 @@ function getRandomCategory(type) {
  */
 export async function seedTransactions(targetAccountId = null) {
   try {
-    const { user } = await requireAuthUser();
+    const { clerkUserId, user } = await requireAuthUser();
 
-    let account = targetAccountId
+    const req = await request();
+    await enforceRateLimit(req, clerkUserId, 1);
+
+    const parsedAccountId = targetAccountId
+      ? uuidSchema.parse(targetAccountId)
+      : null;
+
+    let account = parsedAccountId
       ? await withDbRetry(() =>
-          db.account.findUnique({
-            where: { id: targetAccountId, userId: user.id },
+          db.account.findFirst({
+            where: { id: parsedAccountId, userId: user.id },
           })
         )
       : await withDbRetry(() =>
@@ -66,7 +77,7 @@ export async function seedTransactions(targetAccountId = null) {
               name: "Primary Operating Account",
               type: "CURRENT",
               institution: "HDFC Bank",
-              balance: 85000,
+              balance: new Prisma.Decimal("85000.00"),
               isDefault: true,
               userId: user.id,
             },
@@ -77,7 +88,7 @@ export async function seedTransactions(targetAccountId = null) {
               name: "Equity & ETF Demat",
               type: "DEMAT",
               institution: "Zerodha Kite",
-              balance: 245000,
+              balance: new Prisma.Decimal("245000.00"),
               isDefault: false,
               userId: user.id,
             },
@@ -88,7 +99,7 @@ export async function seedTransactions(targetAccountId = null) {
             update: {},
             create: {
               userId: user.id,
-              amount: 45000,
+              amount: new Prisma.Decimal("45000.00"),
               warningThreshold: 80,
               redZoneThreshold: 90,
             },
@@ -100,7 +111,7 @@ export async function seedTransactions(targetAccountId = null) {
     }
 
     const transactions = [];
-    let netDelta = 0;
+    let netDelta = new Prisma.Decimal(0);
 
     for (let i = 90; i >= 0; i--) {
       const date = subDays(new Date(), i);
@@ -114,11 +125,12 @@ export async function seedTransactions(targetAccountId = null) {
             ? "INCOME"
             : "EXPENSE";
         const { category, amount } = getRandomCategory(type);
+        const amountDec = new Prisma.Decimal(amount.toFixed(2));
 
         transactions.push({
           id: crypto.randomUUID(),
           type,
-          amount,
+          amount: amountDec,
           description: `${type === "INCOME" ? "Credit:" : "Spend:"} ${category}`,
           date,
           category,
@@ -129,7 +141,10 @@ export async function seedTransactions(targetAccountId = null) {
           updatedAt: date,
         });
 
-        netDelta += type === "INCOME" ? amount : -amount;
+        netDelta =
+          type === "INCOME"
+            ? netDelta.plus(amountDec)
+            : netDelta.minus(amountDec);
       }
     }
 
@@ -143,9 +158,17 @@ export async function seedTransactions(targetAccountId = null) {
           data: transactions,
         });
 
+        const candidateBalance = new Prisma.Decimal(account.balance).plus(
+          netDelta
+        );
+        const floorBalance = new Prisma.Decimal("15000.00");
+        const finalBalance = candidateBalance.lessThan(floorBalance)
+          ? floorBalance
+          : candidateBalance;
+
         await tx.account.update({
           where: { id: account.id, userId: user.id },
-          data: { balance: Math.max(15000, Number(account.balance) + netDelta) },
+          data: { balance: finalBalance },
         });
       })
     );
@@ -160,6 +183,9 @@ export async function seedTransactions(targetAccountId = null) {
     };
   } catch (error) {
     console.error("[seedTransactions] Error:", error?.message);
-    return { success: false, error: error.message || "Failed to seed transactions" };
+    return {
+      success: false,
+      error: error.message || "Failed to seed transactions",
+    };
   }
 }

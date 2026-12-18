@@ -1,15 +1,32 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { Prisma } from "@prisma/client";
+import { request } from "@arcjet/next";
 import { db, serializeRecord, withDbRetry } from "@/lib/prisma";
 import { requireAuthUser } from "@/lib/auth";
-import { budgetSchema } from "@/app/lib/schema";
+import { enforceRateLimit } from "@/lib/arcjet";
+import { budgetSchema, uuidSchema } from "@/app/lib/schema";
 import { getMonthBounds, getMonthKey } from "@/lib/format";
 import { evaluateBudgetAlert } from "@/lib/services/budget-alert";
 
 export async function getCurrentBudget(accountId = null) {
   try {
     const { user } = await requireAuthUser();
+
+    let scopedAccountId = null;
+    if (accountId) {
+      const parsedId = uuidSchema.parse(accountId);
+      const owned = await withDbRetry(() =>
+        db.account.findFirst({
+          where: { id: parsedId, userId: user.id },
+          select: { id: true },
+        })
+      );
+      if (owned) {
+        scopedAccountId = owned.id;
+      }
+    }
 
     const budget = await withDbRetry(() =>
       db.budget.findUnique({
@@ -34,7 +51,7 @@ export async function getCurrentBudget(accountId = null) {
             gte: startOfMonth,
             lte: endOfMonth,
           },
-          ...(accountId ? { accountId } : {}),
+          ...(scopedAccountId ? { accountId: scopedAccountId } : {}),
         },
         _sum: {
           amount: true,
@@ -61,7 +78,10 @@ export async function getCurrentBudget(accountId = null) {
 
 export async function updateBudget(input) {
   try {
-    const { user } = await requireAuthUser();
+    const { clerkUserId, user } = await requireAuthUser();
+
+    const req = await request();
+    await enforceRateLimit(req, clerkUserId, 1);
 
     const payload =
       typeof input === "number" || typeof input === "string"
@@ -69,30 +89,35 @@ export async function updateBudget(input) {
         : input;
 
     const parsed = budgetSchema.parse(payload);
+    const amountDec = new Prisma.Decimal(parsed.amount.toFixed(2));
     const monthKey = getMonthKey(new Date());
 
-    const existing = await withDbRetry(() =>
-      db.budget.findUnique({ where: { userId: user.id } })
-    );
-
     const budget = await withDbRetry(() =>
-      db.budget.upsert({
-        where: { userId: user.id },
-        update: {
-          amount: parsed.amount,
-          warningThreshold: parsed.warningThreshold,
-          redZoneThreshold: parsed.redZoneThreshold,
-          // Reset monthly alert tier if the user increased their cap
-          ...(existing && parsed.amount > Number(existing.amount)
-            ? { lastAlertLevel: null, lastAlertMonth: monthKey }
-            : {}),
-        },
-        create: {
-          userId: user.id,
-          amount: parsed.amount,
-          warningThreshold: parsed.warningThreshold,
-          redZoneThreshold: parsed.redZoneThreshold,
-        },
+      db.$transaction(async (tx) => {
+        const existing = await tx.budget.findUnique({
+          where: { userId: user.id },
+        });
+
+        const capRaised =
+          existing && amountDec.greaterThan(new Prisma.Decimal(existing.amount));
+
+        return await tx.budget.upsert({
+          where: { userId: user.id },
+          update: {
+            amount: amountDec,
+            warningThreshold: parsed.warningThreshold,
+            redZoneThreshold: parsed.redZoneThreshold,
+            ...(capRaised
+              ? { lastAlertLevel: null, lastAlertMonth: monthKey }
+              : {}),
+          },
+          create: {
+            userId: user.id,
+            amount: amountDec,
+            warningThreshold: parsed.warningThreshold,
+            redZoneThreshold: parsed.redZoneThreshold,
+          },
+        });
       })
     );
 
@@ -100,7 +125,12 @@ export async function updateBudget(input) {
     try {
       alertResult = await evaluateBudgetAlert({ userId: user.id });
     } catch (alertErr) {
-      console.warn("[updateBudget] Immediate alert evaluation failed:", alertErr?.message);
+      console.error("[updateBudget] Immediate alert evaluation failed:", alertErr?.message);
+      alertResult = {
+        triggered: false,
+        degraded: true,
+        error: alertErr?.message || "Alert check failed",
+      };
     }
 
     revalidatePath("/dashboard");
@@ -119,7 +149,11 @@ export async function updateBudget(input) {
 
 export async function triggerTestBudgetAlert() {
   try {
-    const { user } = await requireAuthUser();
+    const { clerkUserId, user } = await requireAuthUser();
+
+    const req = await request();
+    await enforceRateLimit(req, clerkUserId, 1);
+
     const result = await evaluateBudgetAlert({
       userId: user.id,
       forceTest: true,

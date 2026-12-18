@@ -48,11 +48,11 @@ export default function RootLayout({ children }) {
                 <span>Personal Inflation &amp; Wealth Intelligence OS</span>
               </div>
               <div className="flex items-center gap-6 text-xs">
-                <span>Clerk Auth</span>
+                <span>Bank-Grade Privacy</span>
                 <span>•</span>
-                <span>Gemini Vision OCR</span>
+                <span>Zero Ads &amp; Loan Spam</span>
                 <span>•</span>
-                <span>Resend Budget Guardrails</span>
+                <span>Instant Red-Zone Alerts</span>
               </div>
             </div>
           </footer>
