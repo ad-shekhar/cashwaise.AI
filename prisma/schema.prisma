@@ -23,6 +23,7 @@ model User {
   cpiSnapshots       CPISnapshot[]
   alertChannelConfig AlertChannelConfig?
   anomalyAlerts      AnomalyAlert[]
+  consentRecords     ConsentRecord[]
   createdAt          DateTime            @default(now())
   updatedAt          DateTime            @updatedAt
 
@@ -174,6 +175,34 @@ model AnomalyAlert {
 
   @@index([userId, status])
   @@map("anomaly_alerts")
+}
+
+model ConsentRecord {
+  id            String        @id @default(uuid())
+  userId        String
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider      String // MOCK_TSP | SETU | FINVU | ANUMATI | ONEMONEY
+  consentHandle String        @unique
+  status        ConsentStatus @default(PENDING)
+  scope         Json
+  dataRangeFrom DateTime
+  dataRangeTo   DateTime
+  expiresAt     DateTime
+  revokedAt     DateTime?
+  lastSyncedAt  DateTime?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([userId, status])
+  @@map("consent_records")
+}
+
+enum ConsentStatus {
+  PENDING
+  ACTIVE
+  PAUSED
+  REVOKED
+  EXPIRED
 }
 
 enum TransactionType {

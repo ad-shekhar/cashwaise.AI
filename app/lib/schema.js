@@ -211,3 +211,32 @@ export const publicAuditInputSchema = z.object({
     .optional()
     .transform((v) => v === true || v === "true"),
 });
+
+export const aaConsentCreateSchema = z.object({
+  provider: z
+    .enum(["MOCK_TSP", "SETU", "FINVU", "ANUMATI", "ONEMONEY"])
+    .default("MOCK_TSP"),
+  fiTypes: z
+    .array(z.enum(["BANK", "MF", "DEMAT", "NPS"]))
+    .min(1, "Select at least one data scope")
+    .max(4)
+    .default(["BANK", "MF", "DEMAT"]),
+  expiryDays: z.coerce.number().int().min(30).max(365).default(180),
+});
+
+export const aaConsentIdSchema = z.object({
+  consentId: uuidSchema,
+});
+
+export const aaWebhookPayloadSchema = z.object({
+  consentHandle: z.string().trim().min(4).max(120),
+  eventType: z.enum([
+    "CONSENT_ACTIVE",
+    "CONSENT_PAUSED",
+    "CONSENT_REVOKED",
+    "CONSENT_EXPIRED",
+    "FI_DATA_READY",
+  ]),
+  provider: z.string().trim().max(40).optional(),
+  timestamp: z.string().optional(),
+});
