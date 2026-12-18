@@ -22,34 +22,43 @@ export async function getFinancialIntelligence() {
     }
   }
 
-  const [accountsRaw, transactionsRaw, budgetRaw] = await Promise.all([
-    withDbRetry(() =>
-      db.account.findMany({
-        where: { userId: user.id },
-        orderBy: [{ isDefault: "desc" }, { createdAt: "desc" }],
-      })
-    ),
-    withDbRetry(() =>
-      db.transaction.findMany({
-        where: { userId: user.id },
-        orderBy: { date: "desc" },
-      })
-    ),
-    withDbRetry(() =>
-      db.budget.findUnique({
-        where: { userId: user.id },
-        include: {
-          alertLogs: {
-            orderBy: { createdAt: "desc" },
-            take: 8,
+  const [accountsRaw, transactionsRaw, budgetRaw, cpiSnapshotsRaw] =
+    await Promise.all([
+      withDbRetry(() =>
+        db.account.findMany({
+          where: { userId: user.id },
+          orderBy: [{ isDefault: "desc" }, { createdAt: "desc" }],
+        })
+      ),
+      withDbRetry(() =>
+        db.transaction.findMany({
+          where: { userId: user.id },
+          orderBy: { date: "desc" },
+        })
+      ),
+      withDbRetry(() =>
+        db.budget.findUnique({
+          where: { userId: user.id },
+          include: {
+            alertLogs: {
+              orderBy: { createdAt: "desc" },
+              take: 8,
+            },
           },
-        },
-      })
-    ),
-  ]);
+        })
+      ),
+      withDbRetry(() =>
+        db.cPISnapshot.findMany({
+          where: { userId: user.id },
+          orderBy: { monthKey: "desc" },
+          take: 6,
+        })
+      ),
+    ]);
 
   const accounts = accountsRaw.map(serializeRecord);
   const transactions = transactionsRaw.map(serializeRecord);
+  const cpiSnapshots = cpiSnapshotsRaw.map(serializeRecord);
   const budget = budgetRaw
     ? {
         ...serializeRecord(budgetRaw),
@@ -111,6 +120,7 @@ export async function getFinancialIntelligence() {
     accounts,
     transactions,
     budget,
+    cpiSnapshots,
     inflation,
     marketHealth,
     aiInsights,

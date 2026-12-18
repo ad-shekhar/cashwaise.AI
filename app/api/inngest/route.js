@@ -1,7 +1,7 @@
 import { serve } from "inngest/next";
-//bs aise hi
 import { inngest } from "@/lib/inngest/client";
 import {
+  captureMonthlyCpiSnapshots,
   checkBudgetAlerts,
   generateMonthlyReports,
   processRecurringTransaction,
@@ -15,5 +15,6 @@ export const { GET, POST, PUT } = serve({
     triggerRecurringTransactions,
     generateMonthlyReports,
     checkBudgetAlerts,
+    captureMonthlyCpiSnapshots,
   ],
 });

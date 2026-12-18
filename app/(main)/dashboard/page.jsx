@@ -24,6 +24,7 @@ import {
 import { formatCurrency } from "@/lib/format";
 import { AccountCard } from "./_components/account-card";
 import { BudgetProgress } from "./_components/budget-progress";
+import { CashDragTicker } from "./_components/cash-drag-ticker";
 import { DashboardOverview } from "./_components/transaction-overview";
 
 export default async function DashboardPage() {
@@ -149,6 +150,9 @@ export default async function DashboardPage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Silent Wealth Erosion (Cash Drag) Ticker */}
+      <CashDragTicker inflation={inflation} currency={currency} />
 
       {/* Red-Zone Budget Guardrail */}
       <BudgetProgress

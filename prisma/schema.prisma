@@ -20,6 +20,7 @@ model User {
   accounts           Account[]
   budgets            Budget[]
   alertLogs          BudgetAlertLog[]
+  cpiSnapshots       CPISnapshot[]
   createdAt          DateTime         @default(now())
   updatedAt          DateTime         @updatedAt
 
@@ -109,6 +110,29 @@ model BudgetAlertLog {
   @@index([userId])
   @@index([budgetId])
   @@map("budget_alert_logs")
+}
+
+model CPISnapshot {
+  id                  String   @id @default(uuid())
+  userId              String
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  monthKey            String // YYYY-MM
+  personalCpi         Float
+  rolling3mCpi        Float
+  rolling6mCpi        Float
+  rollingYoyCpi       Float
+  headlineCpi         Float
+  idleCashBalance     Decimal  @db.Decimal(14, 2)
+  cashDragMonthly     Decimal  @db.Decimal(14, 2)
+  cashDragAnnual      Decimal  @db.Decimal(14, 2)
+  categoryWeightsJson Json
+  historyStatus       String // SUFFICIENT | INSUFFICIENT_HISTORY
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@unique([userId, monthKey])
+  @@index([userId])
+  @@map("cpi_snapshots")
 }
 
 enum TransactionType {
