@@ -12,9 +12,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata = {
-  title: "CashWise.AI — Personal Inflation, Wealth & Finance Intelligence",
+  title: "CashWise — See what your money is actually worth",
   description:
-    "Enterprise-grade personal wealth OS combining multi-account ledgers, Demat portfolio tracking, personal CPI inflation modeling, AI receipt OCR, and real-time red-zone budget alerts.",
+    "Track your accounts, see how inflation eats into your savings, and get a heads-up before you overspend. Private and ad-free.",
 };
 
 export default function RootLayout({ children }) {
@@ -38,21 +38,19 @@ export default function RootLayout({ children }) {
           <main className="flex-1">{children}</main>
           <Toaster richColors position="top-right" />
 
-          <footer className="border-t bg-card/50 py-10 mt-16">
-            <div className="container mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-muted-foreground">
+          <footer className="border-t bg-background py-10 mt-16">
+            <div className="container mx-auto max-w-6xl px-4 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted-foreground">
               <div className="flex items-center gap-2">
-                <span className="font-semibold text-foreground">
-                  CashWise.AI
-                </span>
-                <span>•</span>
-                <span>Personal Inflation &amp; Wealth Intelligence OS</span>
+                <span className="font-semibold text-foreground">CashWise</span>
+                <span>·</span>
+                <span>Personal inflation and wealth tracking</span>
               </div>
-              <div className="flex items-center gap-6 text-xs">
-                <span>Bank-Grade Privacy</span>
-                <span>•</span>
-                <span>Zero Ads &amp; Loan Spam</span>
-                <span>•</span>
-                <span>Instant Red-Zone Alerts</span>
+              <div className="flex items-center gap-5">
+                <span>Private by default</span>
+                <span>·</span>
+                <span>Zero ads or loan spam</span>
+                <span>·</span>
+                <span>Spending alerts</span>
               </div>
             </div>
           </footer>
