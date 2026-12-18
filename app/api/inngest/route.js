@@ -3,6 +3,7 @@ import { inngest } from "@/lib/inngest/client";
 import {
   captureMonthlyCpiSnapshots,
   checkBudgetAlerts,
+  detectAccountAnomalies,
   generateMonthlyReports,
   processRecurringTransaction,
   triggerRecurringTransactions,
@@ -16,5 +17,6 @@ export const { GET, POST, PUT } = serve({
     generateMonthlyReports,
     checkBudgetAlerts,
     captureMonthlyCpiSnapshots,
+    detectAccountAnomalies,
   ],
 });

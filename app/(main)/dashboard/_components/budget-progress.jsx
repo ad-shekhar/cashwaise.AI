@@ -166,7 +166,7 @@ export function BudgetProgress({
             <CardDescription className="font-mono tabular-nums text-xs sm:text-sm">
               {initialBudget
                 ? `${formatCurrency(currentExpenses, currency)} spent of ${formatCurrency(budgetAmount, currency)} cap`
-                : "Set a monthly expense cap to activate real-time Resend red-zone email alerts."}
+                : "Set a monthly spending cap to activate proactive budget alerts."}
             </CardDescription>
           )}
         </div>
@@ -182,7 +182,7 @@ export function BudgetProgress({
               disabled={sendingTest}
             >
               <Send className="h-3.5 w-3.5" />
-              {sendingTest ? "Dispatching..." : "Test Resend Alert"}
+              {sendingTest ? "Sending..." : "Send test alert"}
             </Button>
           )}
 

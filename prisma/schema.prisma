@@ -9,20 +9,22 @@ datasource db {
 }
 
 model User {
-  id                 String           @id @default(uuid())
-  clerkUserId        String           @unique
-  email              String           @unique
+  id                 String              @id @default(uuid())
+  clerkUserId        String              @unique
+  email              String              @unique
   name               String?
   imageUrl           String?
-  currency           String           @default("INR")
-  inflationBenchmark Float            @default(5.5)
+  currency           String              @default("INR")
+  inflationBenchmark Float               @default(5.5)
   transactions       Transaction[]
   accounts           Account[]
   budgets            Budget[]
   alertLogs          BudgetAlertLog[]
   cpiSnapshots       CPISnapshot[]
-  createdAt          DateTime         @default(now())
-  updatedAt          DateTime         @updatedAt
+  alertChannelConfig AlertChannelConfig?
+  anomalyAlerts      AnomalyAlert[]
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
 
   @@map("users")
 }
@@ -98,6 +100,7 @@ model BudgetAlertLog {
   userId       String
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   level        String // WARNING | CRITICAL | EXHAUSTED
+  channel      String   @default("EMAIL") // EMAIL | TELEGRAM | WHATSAPP | WEB_PUSH
   percentage   Float
   spentAmount  Decimal  @db.Decimal(14, 2)
   budgetAmount Decimal  @db.Decimal(14, 2)
@@ -133,6 +136,44 @@ model CPISnapshot {
   @@unique([userId, monthKey])
   @@index([userId])
   @@map("cpi_snapshots")
+}
+
+model AlertChannelConfig {
+  id               String   @id @default(uuid())
+  userId           String   @unique
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  emailEnabled     Boolean  @default(true)
+  whatsappEnabled  Boolean  @default(false)
+  whatsappPhone    String?
+  telegramEnabled  Boolean  @default(false)
+  telegramChatId   String?
+  webPushEnabled   Boolean  @default(false)
+  webPushEndpoint  String?
+  webPushKeysJson  Json?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@map("alert_channel_configs")
+}
+
+model AnomalyAlert {
+  id            String   @id @default(uuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accountId     String?
+  transactionId String?
+  type          String // SUBSCRIPTION_HIKE | DUPLICATE_DEBIT | STEALTH_FEE
+  severity      String // LOW | MEDIUM | HIGH
+  fingerprint   String   @unique
+  title         String
+  summary       String
+  amountImpact  Decimal  @db.Decimal(14, 2)
+  status        String   @default("OPEN") // OPEN | DISMISSED | RESOLVED
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([userId, status])
+  @@map("anomaly_alerts")
 }
 
 enum TransactionType {
