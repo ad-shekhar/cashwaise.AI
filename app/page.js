@@ -173,11 +173,11 @@ const LandingPage = () => {
                   <ArrowRight className="h-4 w-4" />
                 </Button>
               </Link>
-              <a href="#how-it-works">
+              <Link href="/audit">
                 <Button size="default" variant="outline">
-                  See how it works
+                  Run free statement audit
                 </Button>
-              </a>
+              </Link>
             </div>
           </div>
         </div>

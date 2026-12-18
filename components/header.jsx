@@ -49,6 +49,12 @@ const Header = async ({ hasClerk = true }) => {
                 >
                   Customers
                 </a>
+                <Link
+                  href="/audit"
+                  className="px-3 py-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors whitespace-nowrap"
+                >
+                  Free audit
+                </Link>
               </Show>
 
               <Show when="signed-in">

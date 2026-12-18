@@ -22,7 +22,7 @@ const HeroSection = () => {
           a heads-up before you overspend. Private and ad-free.
         </p>
 
-        <div className="flex flex-wrap items-center justify-center gap-3 mb-14">
+        <div className="flex flex-wrap items-center justify-center gap-3 mb-4">
           <Link href="/dashboard">
             <Button size="default" className="px-5 gap-2">
               Get started
@@ -35,6 +35,16 @@ const HeroSection = () => {
             </Button>
           </a>
         </div>
+
+        <p className="text-xs text-muted-foreground mb-12">
+          No account yet?{" "}
+          <Link
+            href="/audit"
+            className="underline underline-offset-4 hover:text-foreground transition-colors"
+          >
+            Run a 10-second free statement audit →
+          </Link>
+        </p>
 
         {/* Calm High-Trust Product Preview */}
         <div className="max-w-4xl mx-auto rounded-2xl border bg-card shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_32px_rgba(15,23,42,0.06)] text-left overflow-hidden">

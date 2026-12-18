@@ -37,6 +37,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatCurrency } from "@/lib/format";
+import { RealCpiCard } from "@/components/real-cpi-card";
 
 const QUICK_PROMPTS = [
   "How much purchasing power am I losing to inflation on idle cash?",
@@ -526,6 +527,16 @@ export function InsightsWorkbench({ intel }) {
               </CardContent>
             </Card>
           </div>
+
+          <RealCpiCard
+            personalCpi={activeWindow.personalCpi}
+            headlineCpi={inflation.headlineCpi}
+            inflationSpread={Number(
+              (activeWindow.personalCpi - inflation.headlineCpi).toFixed(2)
+            )}
+            topCategories={activeWindow.breakdown || []}
+            periodLabel={`${cpiWindow} personal spending basket`}
+          />
         </TabsContent>
 
         {/* TAB 3: MARKET & DEMAT YIELD MATRIX */}
