@@ -199,3 +199,15 @@ export const anomalyStatusUpdateSchema = z.object({
   id: uuidSchema,
   status: z.enum(["OPEN", "DISMISSED", "RESOLVED"]),
 });
+
+export const publicAuditInputSchema = z.object({
+  cashBalance: z.coerce
+    .number()
+    .min(0, "Savings balance cannot be negative")
+    .max(MAX_DECIMAL_AMOUNT)
+    .default(250000),
+  useSample: z
+    .union([z.boolean(), z.literal("true"), z.literal("false")])
+    .optional()
+    .transform((v) => v === true || v === "true"),
+});
